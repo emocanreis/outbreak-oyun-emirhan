@@ -20,6 +20,7 @@ header{display:flex;justify-content:space-between;align-items:center;background:
 .btn-main{background:#b8f26b;color:#0b1406;border:0;padding:11px 20px;border-radius:10px;font-weight:800;cursor:pointer}
 .btn-sec{background:#1f2e3d;color:#fff;border:1px solid #31465c;padding:10px 16px;border-radius:8px;font-weight:700;cursor:pointer}
 .btn-danger{background:#ff4d4d;color:#fff;border:0;padding:9px 14px;border-radius:8px;font-weight:800;cursor:pointer}
+.btn-danger:disabled,.btn-sec:disabled{opacity:0.45;cursor:not-allowed}
 .players-box{background:#0c131b;border:1px solid #203042;border-radius:12px;padding:14px;margin-top:12px}
 .hud{display:flex;justify-content:space-between;align-items:center;background:#141f2b;padding:10px 16px;border-radius:10px;margin-bottom:10px;gap:8px;flex-wrap:wrap;border:1px solid #223447}
 .badge{background:#0b1219;padding:6px 14px;border-radius:7px;font-size:13px;font-weight:700;border:1px solid #213245}
@@ -37,15 +38,13 @@ canvas{display:block;width:100%;height:auto;background:#0b1117;border:2px solid 
 .role-banner.survivor .role-banner-title{color:#7ef2a6}
 .role-banner-sub{font-size:13px;color:#d6e4f0;margin-top:4px}
 
-.meeting-flash{position:absolute;inset:0;background:rgba(10,16,24,0.94);z-index:28;display:none;align-items:center;justify-content:center;flex-direction:column;border-radius:12px;text-align:center;padding:20px}
-.meeting-flash-title{font-size:clamp(26px,5vw,42px);font-weight:900;letter-spacing:3px;color:#ff5454;text-shadow:0 0 24px rgba(255,84,84,0.45)}
-.meeting-flash-sub{font-size:14px;color:#c7d8e8;margin-top:8px}
-
 .modal{position:absolute;inset:0;background:#05080ce6;display:none;align-items:center;justify-content:center;border-radius:12px;z-index:20;padding:20px}
 .box{background:#131d27;border:2px solid #b8f26b;border-radius:14px;padding:20px;width:100%;max-width:440px;text-align:center}
 .vote-box{background:#131d27;border:2px solid #ff5454;border-radius:14px;padding:20px;width:100%;max-width:460px;text-align:left}
 .vote-header{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .vote-timer{background:#2a1217;border:1px solid #ff5454;color:#ff8585;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:800}
+.vote-subbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:#a8bdd1}
+.vote-progress{color:#9ef2be;font-weight:700}
 .vote-list{display:flex;flex-direction:column;gap:8px;margin:14px 0}
 .vote-item{display:flex;justify-content:space-between;align-items:center;background:#0b1219;border:1px solid #223447;padding:10px 14px;border-radius:10px;gap:10px}
 .vote-count{font-size:12px;font-weight:800;color:#ffd166;background:#1a2634;padding:4px 9px;border-radius:999px}
@@ -120,11 +119,6 @@ canvas{display:block;width:100%;height:auto;background:#0b1117;border:2px solid 
         <div class="role-banner-sub" id="roleBannerSub">Görevleri tamamla veya hayatta kal.</div>
       </div>
 
-      <div class="meeting-flash" id="meetingFlash">
-        <div class="meeting-flash-title">TRANSPORT TOPLANTISI</div>
-        <div class="meeting-flash-sub" id="meetingCallerText">Acil çağrı butonu basıldı! Oylama açılıyor...</div>
-      </div>
-
       <canvas id="gameCanvas" width="860" height="540"></canvas>
 
       <div class="modal" id="voteModal">
@@ -133,7 +127,10 @@ canvas{display:block;width:100%;height:auto;background:#0b1117;border:2px solid 
             <h3 style="margin:0;color:#ff6b6b">🚨 TRANSPORT TOPLANTISI — OYLAMA</h3>
             <span class="vote-timer" id="voteTimer">30 sn</span>
           </div>
-          <p style="margin:6px 0 0;font-size:12px;color:#a8bdd1">En çok oyu alan oyuncu elenir. (Toplantı süresince oyun süresi durur.)</p>
+          <div class="vote-subbar">
+            <span id="voteCallerInfo">Toplantı başlatıldı.</span>
+            <span class="vote-progress" id="voteProgress">Oylar: 0 / 0</span>
+          </div>
           <div class="vote-list" id="voteList"></div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
             <span id="voteStatus" style="font-size:12px;color:#ffd166">Oyunu seç.</span>
@@ -280,7 +277,7 @@ let keyPuzzle = null, keyLockUntil = 0, keyLockTimer = null;
 let voltState = null, voltRaf = null;
 let leakState = null, leakRaf = null;
 let camera = { x: 0, y: 0 }, aim = 0, playing = false, inMeeting = false, hasVoted = false;
-let meetingTimeout = null, voteCountdownInterval = null, voteTimeLeft = VOTE_SECONDS, votes = {};
+let voteTimeLeft = VOTE_SECONDS, votes = {}, meetingAlivePlayers = [];
 const keys = {};
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -322,6 +319,7 @@ socket.on("matchStarted", (data) => {
   inMeeting = false;
   hasVoted = false;
   votes = {};
+  meetingAlivePlayers = [];
   document.getElementById("hudStatus").textContent = "Durum: Hayatta";
   document.getElementById("lobbyScreen").style.display = "none";
   document.getElementById("gameScreen").style.display = "block";
@@ -358,18 +356,9 @@ socket.on("taskUpdated", (serverTasks) => {
 });
 socket.on("timeUpdate", (t) => updateHud(t));
 
-socket.on("emergencyMeeting", ({ callerName, voteDuration, players: srvPlayers } = {}) => {
-  if (Array.isArray(srvPlayers)) {
-    srvPlayers.forEach((sp) => {
-      if (players[sp.id]) {
-        players[sp.id].alive = sp.alive !== false;
-        players[sp.id].name = sp.name || players[sp.id].name;
-      } else {
-        players[sp.id] = { ...sp, alive: sp.alive !== false };
-      }
-    });
-  }
-  startMeetingUI(callerName, voteDuration || VOTE_SECONDS);
+socket.on("emergencyMeeting", (payload = {}) => {
+  applyVoteState(payload);
+  openMeetingImmediately(payload.callerName);
 });
 
 socket.on("voteTimerUpdate", (sec) => {
@@ -379,12 +368,21 @@ socket.on("voteTimerUpdate", (sec) => {
   }
 });
 
-socket.on("voteUpdate", (serverVotes) => {
-  votes = serverVotes || {};
+socket.on("voteUpdate", (payload = {}) => {
+  applyVoteState(payload);
   renderVoteList();
 });
 
-socket.on("playerEjected", ({ ejectedId, ejectedName, votes: finalVotes, message } = {}) => {
+socket.on("playerEjected", ({ ejectedId, ejectedName, votes: finalVotes, players: srvPlayers, message } = {}) => {
+  if (Array.isArray(srvPlayers)) {
+    srvPlayers.forEach((sp) => {
+      if (players[sp.id]) {
+        players[sp.id] = { ...players[sp.id], ...sp, alive: sp.alive !== false };
+      } else {
+        players[sp.id] = { ...sp, alive: sp.alive !== false };
+      }
+    });
+  }
   if (finalVotes && typeof finalVotes === "object") {
     votes = finalVotes;
     renderVoteList();
@@ -405,10 +403,27 @@ socket.on("playerKilled", ({ victimId }) => {
 
 socket.on("matchEnded", ({ reason }) => {
   playing = false;
-  clearInterval(voteCountdownInterval);
   alert(reason);
   location.reload();
 });
+
+function applyVoteState(payload = {}) {
+  if (Array.isArray(payload.alivePlayers)) {
+    meetingAlivePlayers = payload.alivePlayers;
+    const aliveIds = new Set(payload.alivePlayers.map((p) => p.id));
+    Object.values(players).forEach((p) => {
+      if (playing) p.alive = aliveIds.has(p.id);
+    });
+  }
+  if (payload.votes && typeof payload.votes === "object") {
+    votes = { ...payload.votes };
+    hasVoted = Boolean(myId && votes[myId]);
+  }
+  if (typeof payload.voteTimeLeft === "number") {
+    voteTimeLeft = Math.max(0, payload.voteTimeLeft);
+    document.getElementById("voteTimer").textContent = `${voteTimeLeft} sn`;
+  }
+}
 
 function triggerEmergencyMeeting() {
   if (inMeeting || !playing) return;
@@ -417,54 +432,35 @@ function triggerEmergencyMeeting() {
   socket.emit("emergencyMeeting");
 }
 
-function startMeetingUI(callerName, duration = VOTE_SECONDS) {
-  clearTimeout(meetingTimeout);
-  clearInterval(voteCountdownInterval);
-
+function openMeetingImmediately(callerName) {
   inMeeting = true;
-  hasVoted = false;
-  votes = {};
-  voteTimeLeft = duration;
   closeTask();
 
-  document.getElementById("voteModal").style.display = "none";
-  const flash = document.getElementById("meetingFlash");
-  document.getElementById("meetingCallerText").textContent =
-    callerName ? `${callerName} acil çağrı butonuna bastı! Tüm oyuncular toplantıda...` : "Acil çağrı butonu basıldı! Tüm oyuncular toplantıda...";
-  flash.style.display = "flex";
+  const me = players[myId];
+  const isAlive = Boolean(me && me.alive !== false);
 
-  meetingTimeout = setTimeout(() => {
-    flash.style.display = "none";
-    if (!inMeeting || !playing) return;
-    const me = players[myId];
-    const isAlive = Boolean(me && me.alive !== false);
+  document.getElementById("voteCallerInfo").textContent =
+    callerName ? `${callerName} acil çağrıya bastı.` : "Acil çağrı başlatıldı.";
+  document.getElementById("voteTimer").textContent = `${voteTimeLeft} sn`;
+
+  if (!hasVoted) {
     document.getElementById("voteStatus").textContent = isAlive
-      ? "Oyunu seç (30 sn). En çok oyu alan elenir."
+      ? "Oyunu seç! En çok oyu alan elenir."
       : "Elendiğin için oylamayı izliyorsun.";
-    document.getElementById("voteTimer").textContent = `${voteTimeLeft} sn`;
-    document.getElementById("btnSkipVote").disabled = !isAlive;
-    renderVoteList();
-    document.getElementById("voteModal").style.display = "flex";
+  } else {
+    document.getElementById("voteStatus").textContent = "Oyun sunucuya kaydedildi, diğer oylar bekleniyor...";
+  }
 
-    voteCountdownInterval = setInterval(() => {
-      if (!inMeeting || !playing) {
-        clearInterval(voteCountdownInterval);
-        return;
-      }
-      voteTimeLeft = Math.max(0, voteTimeLeft - 1);
-      document.getElementById("voteTimer").textContent = `${voteTimeLeft} sn`;
-      if (voteTimeLeft <= 0) {
-        clearInterval(voteCountdownInterval);
-      }
-    }, 1000);
-  }, 1500);
+  document.getElementById("btnSkipVote").disabled = !isAlive || hasVoted;
+  renderVoteList();
+  document.getElementById("voteModal").style.display = "flex";
 }
 
 function endMeetingUI(summaryText) {
-  clearTimeout(meetingTimeout);
-  clearInterval(voteCountdownInterval);
   inMeeting = false;
-  document.getElementById("meetingFlash").style.display = "none";
+  hasVoted = false;
+  votes = {};
+  meetingAlivePlayers = [];
   document.getElementById("voteModal").style.display = "none";
   if (summaryText) {
     const banner = document.getElementById("roleBanner");
@@ -479,17 +475,26 @@ function endMeetingUI(summaryText) {
 function renderVoteList() {
   const listEl = document.getElementById("voteList");
   const me = players[myId];
-  const canVote = Boolean(me && me.alive !== false && !hasVoted);
-  listEl.innerHTML = "";
+  const isAlive = Boolean(me && me.alive !== false);
+  const canVote = Boolean(isAlive && !hasVoted && inMeeting);
 
-  Object.values(players).forEach((p) => {
-    if (p.alive === false) return;
+  const candidates = meetingAlivePlayers.length
+    ? meetingAlivePlayers
+    : Object.values(players).filter((p) => p.alive !== false);
+
+  const votedCount = Object.keys(votes).length;
+  const totalAlive = candidates.length;
+  document.getElementById("voteProgress").textContent = `Oylar: ${votedCount} / ${totalAlive}`;
+
+  listEl.innerHTML = "";
+  candidates.forEach((p) => {
     const count = Object.values(votes).filter((v) => v === p.id).length;
     const row = document.createElement("div");
     row.className = "vote-item";
 
     const info = document.createElement("div");
-    info.innerHTML = `<strong>${p.name}</strong> ${p.id === myId ? "<span style='color:#b8f26b;font-size:12px'>(SEN)</span>" : ""}`;
+    const myPickTag = votes[myId] === p.id ? "<span style='color:#ffd166;font-size:11px;margin-left:6px'>[OY VERDİN]</span>" : "";
+    info.innerHTML = `<strong>${p.name}</strong> ${p.id === myId ? "<span style='color:#b8f26b;font-size:12px'>(SEN)</span>" : ""}${myPickTag}`;
 
     const right = document.createElement("div");
     right.style.display = "flex";
@@ -523,7 +528,7 @@ function castVote(targetId) {
   hasVoted = true;
   votes[myId] = targetId;
   document.getElementById("voteStatus").textContent =
-    targetId === "SKIP" ? "Pas geçtin, diğer oyuncular bekleniyor..." : "Oyun verildi, diğer oyuncular bekleniyor...";
+    targetId === "SKIP" ? "Pas geçtin, diğer oylar bekleniyor..." : "Oyun verildi, diğer oylar bekleniyor...";
   renderVoteList();
   socket.emit("votePlayer", { targetId });
 }
