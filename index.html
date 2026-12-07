@@ -42,8 +42,10 @@ canvas{display:block;width:100%;height:auto;background:#0b1117;border:2px solid 
 .meeting-flash-sub{font-size:14px;color:#c7d8e8;margin-top:8px}
 
 .modal{position:absolute;inset:0;background:#05080ce6;display:none;align-items:center;justify-content:center;border-radius:12px;z-index:20;padding:20px}
-.box{background:#131d27;border:2px solid #b8f26b;border-radius:14px;padding:20px;width:100%;max-width:430px;text-align:center}
+.box{background:#131d27;border:2px solid #b8f26b;border-radius:14px;padding:20px;width:100%;max-width:440px;text-align:center}
 .vote-box{background:#131d27;border:2px solid #ff5454;border-radius:14px;padding:20px;width:100%;max-width:460px;text-align:left}
+.vote-header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.vote-timer{background:#2a1217;border:1px solid #ff5454;color:#ff8585;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:800}
 .vote-list{display:flex;flex-direction:column;gap:8px;margin:14px 0}
 .vote-item{display:flex;justify-content:space-between;align-items:center;background:#0b1219;border:1px solid #223447;padding:10px 14px;border-radius:10px;gap:10px}
 .vote-count{font-size:12px;font-weight:800;color:#ffd166;background:#1a2634;padding:4px 9px;border-radius:999px}
@@ -60,14 +62,14 @@ canvas{display:block;width:100%;height:auto;background:#0b1117;border:2px solid 
 
 .key-puzzle-wrap{background:#0b1219;border:1px solid #223447;border-radius:10px;padding:10px;margin:10px 0}
 .key-canvas{display:block;width:100%;height:auto;background:#070d13;border-radius:8px;border:1px solid #1d2e3f}
-.key-buttons{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
-.key-pick-btn{background:#182534;color:#fff;border:1px solid #30475e;padding:9px 4px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer}
+.key-buttons{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:10px}
+.key-pick-btn{background:#182534;color:#fff;border:1px solid #30475e;padding:9px 2px;border-radius:8px;font-size:11px;font-weight:800;cursor:pointer}
 .key-pick-btn:hover:not(:disabled){border-color:#b8f26b}
 .key-pick-btn:disabled{opacity:0.45;cursor:not-allowed}
 
-.volt-track{position:relative;height:36px;background:#070d13;border:1px solid #26394d;border-radius:999px;margin:12px 0;overflow:hidden}
-.volt-zone{position:absolute;top:0;bottom:0;left:38%;width:24%;background:rgba(92,219,149,0.28);border-left:2px solid #5cdb95;border-right:2px solid #5cdb95}
-.volt-needle{position:absolute;top:3px;bottom:3px;width:8px;border-radius:4px;background:#ffd166;box-shadow:0 0 10px rgba(255,209,102,0.8);left:0}
+.volt-track{position:relative;height:38px;background:#070d13;border:1px solid #26394d;border-radius:999px;margin:12px 0;overflow:hidden}
+.volt-zone{position:absolute;top:0;bottom:0;left:30%;width:40%;background:rgba(92,219,149,0.32);border-left:2px solid #5cdb95;border-right:2px solid #5cdb95}
+.volt-needle{position:absolute;top:2px;bottom:2px;width:10px;border-radius:5px;background:#ffd166;box-shadow:0 0 10px rgba(255,209,102,0.85);left:0}
 </style>
 </head>
 <body>
@@ -127,8 +129,11 @@ canvas{display:block;width:100%;height:auto;background:#0b1117;border:2px solid 
 
       <div class="modal" id="voteModal">
         <div class="vote-box">
-          <h3 style="margin:0 0 6px;color:#ff6b6b">🚨 TRANSPORT TOPLANTISI — OYLAMA</h3>
-          <p style="margin:0;font-size:12px;color:#a8bdd1">En çok oyu alan oyuncu elenir. Kim impostor olabilir?</p>
+          <div class="vote-header">
+            <h3 style="margin:0;color:#ff6b6b">🚨 TRANSPORT TOPLANTISI — OYLAMA</h3>
+            <span class="vote-timer" id="voteTimer">30 sn</span>
+          </div>
+          <p style="margin:6px 0 0;font-size:12px;color:#a8bdd1">En çok oyu alan oyuncu elenir. (Toplantı süresince oyun süresi durur.)</p>
           <div class="vote-list" id="voteList"></div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
             <span id="voteStatus" style="font-size:12px;color:#ffd166">Oyunu seç.</span>
@@ -163,11 +168,11 @@ canvas{display:block;width:100%;height:auto;background:#0b1117;border:2px solid 
         </div>
 
         <div class="box" id="keyBox" style="display:none">
-          <h3>🔑 5 Anahtar — 1 Kilit</h3>
-          <p style="font-size:12px;color:#9ab0c4">Hatları takip ederek sağdaki <strong style="color:#ffd166">KİLİDE</strong> bağlanan doğru anahtarı seç!</p>
+          <h3>🔑 6 Anahtar (Kırmızı / Mavi) — 1 Kilit</h3>
+          <p style="font-size:12px;color:#9ab0c4">Kırmızı ve mavi hatları takip ederek sağdaki <strong style="color:#ffd166">KİLİDE</strong> bağlanan doğru anahtarı seç!</p>
           <div class="wire-status" id="keyStatus"></div>
           <div class="key-puzzle-wrap">
-            <canvas id="keyCanvas" class="key-canvas" width="360" height="190"></canvas>
+            <canvas id="keyCanvas" class="key-canvas" width="360" height="216"></canvas>
             <div class="key-buttons" id="keyButtons"></div>
           </div>
           <button class="btn-sec" onclick="closeTask()" style="margin-top:8px">İptal</button>
@@ -215,15 +220,16 @@ const WALLS = [
 ];
 
 const EMERGENCY_BUTTON = { x: WORLD_W / 2, y: WORLD_H / 2, r: 24 };
+const VOTE_SECONDS = 30;
 
 const ROOM_ZONES = [
-  { name: "ODA 1: TRAFO", x: 170, y: 210, r: 185 },
-  { name: "ODA 2: SUNUCU", x: 510, y: 390, r: 190 },
-  { name: "ODA 3: JENERATÖR", x: 960, y: 460, r: 205 },
-  { name: "ODA 4: LABORATUVAR", x: 740, y: 1140, r: 205 },
-  { name: "ODA 5: KONTROL", x: 1580, y: 740, r: 215 },
-  { name: "ODA 6: KARANTİNA", x: 1740, y: 260, r: 195 },
-  { name: "ODA 7: REAKTÖR", x: 1460, y: 1160, r: 215 }
+  { name: "ODA 1: TRAFO", x: 170, y: 210, r: 195 },
+  { name: "ODA 2: SUNUCU", x: 510, y: 390, r: 200 },
+  { name: "ODA 3: JENERATÖR", x: 960, y: 460, r: 215 },
+  { name: "ODA 4: LABORATUVAR", x: 740, y: 1140, r: 215 },
+  { name: "ODA 5: KONTROL", x: 1580, y: 740, r: 225 },
+  { name: "ODA 6: KARANTİNA", x: 1740, y: 260, r: 205 },
+  { name: "ODA 7: REAKTÖR", x: 1460, y: 1160, r: 225 }
 ];
 
 const TASK_POOL = ["wire", "key", "volt", "leak", "code"];
@@ -274,7 +280,7 @@ let keyPuzzle = null, keyLockUntil = 0, keyLockTimer = null;
 let voltState = null, voltRaf = null;
 let leakState = null, leakRaf = null;
 let camera = { x: 0, y: 0 }, aim = 0, playing = false, inMeeting = false, hasVoted = false;
-let meetingTimeout = null, votes = {};
+let meetingTimeout = null, voteCountdownInterval = null, voteTimeLeft = VOTE_SECONDS, votes = {};
 const keys = {};
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -349,8 +355,15 @@ socket.on("taskUpdated", (serverTasks) => {
 });
 socket.on("timeUpdate", (t) => updateHud(t));
 
-socket.on("emergencyMeeting", ({ callerName } = {}) => {
-  startMeetingUI(callerName);
+socket.on("emergencyMeeting", ({ callerName, voteDuration } = {}) => {
+  startMeetingUI(callerName, voteDuration || VOTE_SECONDS);
+});
+
+socket.on("voteTimerUpdate", (sec) => {
+  if (typeof sec === "number") {
+    voteTimeLeft = Math.max(0, sec);
+    document.getElementById("voteTimer").textContent = `${voteTimeLeft} sn`;
+  }
 });
 
 socket.on("voteUpdate", (serverVotes) => {
@@ -375,6 +388,7 @@ socket.on("playerKilled", ({ victimId }) => {
 
 socket.on("matchEnded", ({ reason }) => {
   playing = false;
+  clearInterval(voteCountdownInterval);
   alert(reason);
   location.reload();
 });
@@ -383,35 +397,52 @@ function triggerEmergencyMeeting() {
   if (inMeeting) return;
   const me = players[myId];
   socket.emit("emergencyMeeting");
-  startMeetingUI(me ? me.name : "Bir oyuncu");
+  startMeetingUI(me ? me.name : "Bir oyuncu", VOTE_SECONDS);
 }
 
-function startMeetingUI(callerName) {
+function startMeetingUI(callerName, duration = VOTE_SECONDS) {
   if (inMeeting) return;
   inMeeting = true;
   hasVoted = false;
   votes = {};
+  voteTimeLeft = duration;
   closeTask();
   clearTimeout(meetingTimeout);
+  clearInterval(voteCountdownInterval);
 
   const flash = document.getElementById("meetingFlash");
   document.getElementById("meetingCallerText").textContent =
-    callerName ? `${callerName} acil çağrı butonuna bastı! Oylama açılıyor...` : "Acil çağrı butonu basıldı! Oylama açılıyor...";
+    callerName ? `${callerName} acil çağrı butonuna bastı! 30 sn oylama açılıyor...` : "Acil çağrı butonu basıldı! 30 sn oylama açılıyor...";
   flash.style.display = "flex";
 
   meetingTimeout = setTimeout(() => {
     flash.style.display = "none";
     if (!inMeeting) return;
-    document.getElementById("voteStatus").textContent = "Oyunu seç.";
+    document.getElementById("voteStatus").textContent = "Oyunu seç (30 sn).";
+    document.getElementById("voteTimer").textContent = `${voteTimeLeft} sn`;
     document.getElementById("btnSkipVote").disabled = false;
     renderVoteList();
     document.getElementById("voteModal").style.display = "flex";
-  }, 2000);
+
+    voteCountdownInterval = setInterval(() => {
+      if (!inMeeting) {
+        clearInterval(voteCountdownInterval);
+        return;
+      }
+      voteTimeLeft = Math.max(0, voteTimeLeft - 1);
+      document.getElementById("voteTimer").textContent = `${voteTimeLeft} sn`;
+      if (voteTimeLeft <= 0) {
+        clearInterval(voteCountdownInterval);
+        resolveLocalVoteIfNeeded(true);
+      }
+    }, 1000);
+  }, 1800);
 }
 
-function resolveLocalVoteIfNeeded() {
+function resolveLocalVoteIfNeeded(forceEnd = false) {
   const aliveList = Object.values(players).filter((p) => p.alive);
-  if (!aliveList.length || Object.keys(votes).length < aliveList.length) return;
+  if (!aliveList.length) return;
+  if (!forceEnd && Object.keys(votes).length < aliveList.length) return;
 
   const counts = {};
   Object.values(votes).forEach((v) => {
@@ -431,12 +462,13 @@ function resolveLocalVoteIfNeeded() {
     }
     endMeetingUI(`${players[topId].name} en çok oyu alarak (${maxVotes} oy) elendi!`);
   } else {
-    endMeetingUI("Oylar eşit çıktı veya pas geçildi; kimse elenmedi.");
+    endMeetingUI("Süre doldu veya oylar eşit çıktı; kimse elenmedi.");
   }
 }
 
 function endMeetingUI(summaryText) {
   clearTimeout(meetingTimeout);
+  clearInterval(voteCountdownInterval);
   inMeeting = false;
   document.getElementById("meetingFlash").style.display = "none";
   document.getElementById("voteModal").style.display = "none";
@@ -502,7 +534,7 @@ function castVote(targetId) {
   socket.emit("votePlayer", { targetId });
 
   setTimeout(() => {
-    if (inMeeting) resolveLocalVoteIfNeeded();
+    if (inMeeting) resolveLocalVoteIfNeeded(false);
   }, 900);
 }
 
@@ -625,18 +657,21 @@ function initKeyPuzzle() {
   clearInterval(keyLockTimer);
   keyLockUntil = 0;
 
-  const correctIndex = Math.floor(Math.random() * 5);
-  const lockY = 95;
-  const lockX = 305;
-  const lineColors = ["#ff6b6b", "#4da6ff", "#ffd166", "#5cdb95", "#c77dff"];
+  const totalKeys = 6;
+  const correctIndex = Math.floor(Math.random() * totalKeys);
+  const lockY = 108;
+  const lockX = 310;
+  const lineColors = Array.from({ length: totalKeys }, (_, idx) =>
+    idx % 2 === 0 ? "#ff5454" : "#4da6ff"
+  );
 
-  const paths = Array.from({ length: 5 }, (_, idx) => {
-    const startX = 56;
-    const startY = 24 + idx * 35;
-    const mid1X = 135;
-    const mid1Y = 24 + ((idx + (idx % 2 === 0 ? 1 : -1) + 5) % 5) * 35;
-    const mid2X = 218;
-    const mid2Y = idx === correctIndex ? lockY : 24 + ((idx + 2) % 5) * 35;
+  const paths = Array.from({ length: totalKeys }, (_, idx) => {
+    const startX = 52;
+    const startY = 23 + idx * 34;
+    const mid1X = 136;
+    const mid1Y = 23 + ((idx + (idx % 2 === 0 ? 1 : -1) + totalKeys) % totalKeys) * 34;
+    const mid2X = 224;
+    const mid2Y = idx === correctIndex ? lockY : 23 + ((idx + 2) % totalKeys) * 34;
 
     if (idx === correctIndex) {
       return [
@@ -650,13 +685,13 @@ function initKeyPuzzle() {
       { x: startX, y: startY },
       { x: mid1X, y: mid1Y },
       { x: mid2X, y: mid2Y },
-      { x: 258, y: lockY + ((idx - 2) * 14) }
+      { x: 262, y: lockY + ((idx - 2.5) * 14) }
     ];
   });
 
-  keyPuzzle = { correctIndex, paths, lineColors, triedWrong: new Set() };
+  keyPuzzle = { totalKeys, correctIndex, paths, lineColors, triedWrong: new Set() };
   document.getElementById("keyStatus").style.color = "#ffd166";
-  document.getElementById("keyStatus").textContent = "Kilide giden hattı takip et ve doğru anahtarı seç.";
+  document.getElementById("keyStatus").textContent = "Kırmızı ve mavi hatları takip et, kilide giden anahtarı bul!";
   renderKeyPuzzle();
 }
 
@@ -673,32 +708,32 @@ function renderKeyPuzzle() {
     for (let i = 1; i < pts.length; i++) {
       kctx.lineTo(pts[i].x, pts[i].y);
     }
-    kctx.strokeStyle = isWrong ? "rgba(255, 77, 77, 0.35)" : keyPuzzle.lineColors[idx];
+    kctx.strokeStyle = isWrong ? "rgba(140, 155, 170, 0.25)" : keyPuzzle.lineColors[idx];
     kctx.lineWidth = isWrong ? 2 : 3;
     kctx.stroke();
 
     kctx.beginPath();
     kctx.arc(pts[0].x, pts[0].y, 9, 0, Math.PI * 2);
-    kctx.fillStyle = isWrong ? "#4a1c22" : keyPuzzle.lineColors[idx];
+    kctx.fillStyle = isWrong ? "#2b3642" : keyPuzzle.lineColors[idx];
     kctx.fill();
-    kctx.fillStyle = "#070d13";
-    kctx.font = "bold 11px Arial";
+    kctx.fillStyle = "#fff";
+    kctx.font = "bold 10px Arial";
     kctx.textAlign = "center";
     kctx.textBaseline = "middle";
     kctx.fillText(String(idx + 1), pts[0].x, pts[0].y + 0.5);
   });
 
   kctx.fillStyle = "#ffd166";
-  kctx.fillRect(292, 84, 26, 22);
+  kctx.fillRect(297, 97, 26, 22);
   kctx.beginPath();
-  kctx.arc(305, 84, 9, Math.PI, 0);
+  kctx.arc(310, 97, 9, Math.PI, 0);
   kctx.strokeStyle = "#ffd166";
   kctx.lineWidth = 3;
   kctx.stroke();
   kctx.fillStyle = "#070d13";
   kctx.font = "bold 9px Arial";
   kctx.textAlign = "center";
-  kctx.fillText("KİLİT", 305, 96);
+  kctx.fillText("KİLİT", 310, 109);
 
   const btnWrap = document.getElementById("keyButtons");
   btnWrap.innerHTML = "";
@@ -706,7 +741,7 @@ function renderKeyPuzzle() {
   const locked = now < keyLockUntil;
   const secLeft = Math.ceil((keyLockUntil - now) / 1000);
 
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < keyPuzzle.totalKeys; i++) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "key-pick-btn";
@@ -730,7 +765,7 @@ function pickKey(index) {
     setTimeout(() => finishTask(), 220);
   } else {
     keyPuzzle.triedWrong.add(index);
-    keyLockUntil = Date.now() + 3000;
+    keyLockUntil = Date.now() + 2500;
     renderKeyPuzzle();
 
     clearInterval(keyLockTimer);
@@ -739,7 +774,7 @@ function pickKey(index) {
         clearInterval(keyLockTimer);
         keyLockUntil = 0;
         document.getElementById("keyStatus").style.color = "#ffd166";
-        document.getElementById("keyStatus").textContent = "Süre doldu! Hattı dikkatle takip edip tekrar dene.";
+        document.getElementById("keyStatus").textContent = "Süre doldu! Kırmızı ve mavi hattı takip edip tekrar dene.";
         renderKeyPuzzle();
       } else {
         renderKeyPuzzle();
@@ -750,7 +785,7 @@ function pickKey(index) {
 
 function initVoltGame() {
   cancelAnimationFrame(voltRaf);
-  voltState = { pos: 0.05, dir: 1, speed: 0.015, hits: 0, targetHits: 3 };
+  voltState = { pos: 0.05, dir: 1, speed: 0.0085, hits: 0, targetHits: 3 };
   document.getElementById("voltStatus").style.color = "#ffd166";
   document.getElementById("voltStatus").textContent = "İlerleme: 0 / 3";
 
@@ -769,18 +804,18 @@ function initVoltGame() {
 
 function lockVoltage() {
   if (!voltState) return;
-  if (voltState.pos >= 0.37 && voltState.pos <= 0.61) {
+  const centerRatio = voltState.pos + 0.013;
+  if (centerRatio >= 0.29 && centerRatio <= 0.71) {
     voltState.hits += 1;
-    voltState.speed += 0.004;
+    voltState.speed = Math.min(0.014, voltState.speed + 0.0015);
     document.getElementById("voltStatus").style.color = "#5cdb95";
     document.getElementById("voltStatus").textContent = `İlerleme: ${voltState.hits} / ${voltState.targetHits}`;
     if (voltState.hits >= voltState.targetHits) {
       setTimeout(() => finishTask(), 200);
     }
   } else {
-    voltState.hits = 0;
     document.getElementById("voltStatus").style.color = "#ff6b6b";
-    document.getElementById("voltStatus").textContent = "Bölge kaçtı! İlerleme sıfırlandı: 0 / 3";
+    document.getElementById("voltStatus").textContent = `Yeşil bölgenin dışında! İlerleme korundu: ${voltState.hits} / ${voltState.targetHits}`;
   }
 }
 
@@ -961,7 +996,7 @@ function loop() {
   ctx.save();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.translate(-camera.x, -camera.y);
-  ctx.fillStyle = "#13202a";
+  ctx.fillStyle = "#192b38";
   ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
   const litZones = [];
@@ -972,24 +1007,28 @@ function loop() {
 
   ROOM_ZONES.forEach((z) => {
     const isLit = litZones.some((lz) => lz.x === z.x && lz.y === z.y);
+    const floorGlow = ctx.createRadialGradient(z.x, z.y, 20, z.x, z.y, z.r);
     if (isLit) {
-      const floorGlow = ctx.createRadialGradient(z.x, z.y, 15, z.x, z.y, z.r);
-      floorGlow.addColorStop(0, "rgba(255, 235, 150, 0.24)");
-      floorGlow.addColorStop(1, "rgba(255, 235, 150, 0)");
-      ctx.fillStyle = floorGlow;
-      ctx.beginPath();
-      ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2);
-      ctx.fill();
+      floorGlow.addColorStop(0, "rgba(255, 240, 170, 0.36)");
+      floorGlow.addColorStop(1, "rgba(255, 240, 170, 0)");
+    } else {
+      floorGlow.addColorStop(0, "rgba(120, 175, 215, 0.14)");
+      floorGlow.addColorStop(1, "rgba(120, 175, 215, 0)");
     }
-    ctx.fillStyle = isLit ? "#ffe680" : "#5e758a";
+    ctx.fillStyle = floorGlow;
+    ctx.beginPath();
+    ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = isLit ? "#ffe680" : "#89a4bc";
     ctx.font = "bold 12px Arial";
     ctx.textAlign = "center";
     ctx.fillText(`${z.name} ${isLit ? "[IŞIK AÇIK]" : "[KARANLIK]"}`, z.x, z.y - z.r + 22);
   });
 
   ctx.beginPath();
-  ctx.arc(EMERGENCY_BUTTON.x, EMERGENCY_BUTTON.y, EMERGENCY_BUTTON.r + 8, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(255, 84, 84, 0.16)";
+  ctx.arc(EMERGENCY_BUTTON.x, EMERGENCY_BUTTON.y, EMERGENCY_BUTTON.r + 10, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255, 84, 84, 0.22)";
   ctx.fill();
   ctx.beginPath();
   ctx.arc(EMERGENCY_BUTTON.x, EMERGENCY_BUTTON.y, EMERGENCY_BUTTON.r, 0, Math.PI * 2);
@@ -1006,13 +1045,13 @@ function loop() {
   const allDone = tasks.length > 0 && tasks.every((t) => t.done);
   ctx.beginPath();
   ctx.arc(EXIT_ZONE.x, EXIT_ZONE.y, EXIT_ZONE.r, 0, Math.PI * 2);
-  ctx.fillStyle = allDone ? "#5cdb9544" : "#ffffff12";
+  ctx.fillStyle = allDone ? "#5cdb9555" : "#ffffff1c";
   ctx.fill();
-  ctx.strokeStyle = allDone ? "#5cdb95" : "#66788a";
+  ctx.strokeStyle = allDone ? "#5cdb95" : "#7c94ab";
   ctx.lineWidth = 3;
   ctx.stroke();
 
-  ctx.fillStyle = "#355064";
+  ctx.fillStyle = "#466982";
   WALLS.forEach((w) => ctx.fillRect(w.x, w.y, w.w, w.h));
 
   tasks.forEach((t) => {
@@ -1043,29 +1082,29 @@ function loop() {
     const dark = document.createElement("canvas");
     dark.width = canvas.width; dark.height = canvas.height;
     const dctx = dark.getContext("2d");
-    dctx.fillStyle = "rgba(4, 7, 12, 0.90)";
+    dctx.fillStyle = "rgba(5, 9, 16, 0.72)";
     dctx.fillRect(0, 0, canvas.width, canvas.height);
     dctx.globalCompositeOperation = "destination-out";
 
-    const aura = dctx.createRadialGradient(px, py, 20, px, py, 130);
+    const aura = dctx.createRadialGradient(px, py, 30, px, py, 195);
     aura.addColorStop(0, "rgba(0,0,0,1)"); aura.addColorStop(1, "rgba(0,0,0,0)");
-    dctx.fillStyle = aura; dctx.beginPath(); dctx.arc(px, py, 130, 0, Math.PI * 2); dctx.fill();
+    dctx.fillStyle = aura; dctx.beginPath(); dctx.arc(px, py, 195, 0, Math.PI * 2); dctx.fill();
 
-    const beam = dctx.createRadialGradient(px, py, 15, px, py, 290);
+    const beam = dctx.createRadialGradient(px, py, 20, px, py, 390);
     beam.addColorStop(0, "rgba(0,0,0,1)"); beam.addColorStop(1, "rgba(0,0,0,0)");
     dctx.fillStyle = beam; dctx.beginPath();
-    dctx.moveTo(px, py); dctx.arc(px, py, 290, aim - 0.44, aim + 0.44); dctx.closePath(); dctx.fill();
+    dctx.moveTo(px, py); dctx.arc(px, py, 390, aim - 0.52, aim + 0.52); dctx.closePath(); dctx.fill();
 
     litZones.forEach((z) => {
       const zx = z.x - camera.x;
       const zy = z.y - camera.y;
-      const roomLight = dctx.createRadialGradient(zx, zy, 20, zx, zy, z.r);
-      roomLight.addColorStop(0, "rgba(0,0,0,0.95)");
-      roomLight.addColorStop(0.75, "rgba(0,0,0,0.65)");
+      const roomLight = dctx.createRadialGradient(zx, zy, 30, zx, zy, z.r + 35);
+      roomLight.addColorStop(0, "rgba(0,0,0,0.98)");
+      roomLight.addColorStop(0.75, "rgba(0,0,0,0.75)");
       roomLight.addColorStop(1, "rgba(0,0,0,0)");
       dctx.fillStyle = roomLight;
       dctx.beginPath();
-      dctx.arc(zx, zy, z.r, 0, Math.PI * 2);
+      dctx.arc(zx, zy, z.r + 35, 0, Math.PI * 2);
       dctx.fill();
     });
 
