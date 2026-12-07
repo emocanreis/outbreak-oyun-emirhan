@@ -226,17 +226,24 @@ const ROOM_ZONES = [
   { name: "ODA 7: REAKTÖR", x: 1460, y: 1160, r: 215 }
 ];
 
-const TASK_CYCLE = ["wire", "key", "volt", "leak", "code", "key", "volt"];
+const TASK_POOL = ["wire", "key", "volt", "leak", "code"];
 
 function buildSevenTasks(serverTasks) {
   const existing = Array.isArray(serverTasks) ? serverTasks : [];
-  const shuffledTypes = [...TASK_CYCLE].sort(() => Math.random() - 0.5);
+  const types = [];
+  for (let i = 0; i < ROOM_ZONES.length; i++) {
+    types.push(TASK_POOL[i % TASK_POOL.length]);
+  }
+  for (let i = types.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [types[i], types[j]] = [types[j], types[i]];
+  }
 
   return ROOM_ZONES.map((zone, i) => {
     const matched = existing[i] || existing.find((t) => Number(t.zoneIndex) === i);
     return {
       id: matched && matched.id ? matched.id : `t${i + 1}`,
-      type: shuffledTypes[i % shuffledTypes.length],
+      type: types[i],
       x: matched && typeof matched.x === "number" ? matched.x : zone.x,
       y: matched && typeof matched.y === "number" ? matched.y : zone.y,
       zoneIndex: i,
