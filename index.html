@@ -42,7 +42,7 @@ canvas{display:block;width:100%;height:auto;background:#0b1117;border:2px solid 
 .role-banner.survivor .role-banner-title{color:#7ef2a6}
 .role-banner-sub{font-size:13px;color:#d6e4f0;margin-top:4px}
 
-.modal{position:absolute;inset:0;background:#05080ce6;display:none;align-items:center;justify-content:center;border-radius:12px;z-index:20;padding:20px}
+.modal{position:absolute;inset:0;background:#05080ce6;display:none;align-items:center;justify-content:center;border-radius:12px;z-index:30;padding:20px}
 .box{background:#131d27;border:2px solid #b8f26b;border-radius:14px;padding:20px;width:100%;max-width:440px;text-align:center}
 .vote-box{background:#131d27;border:2px solid #ff5454;border-radius:14px;padding:20px;width:100%;max-width:460px;text-align:left}
 .vote-header{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -229,7 +229,7 @@ const WALLS = [
   {x:1480,y:220,w:26,h:220},{x:520,y:540,w:26,h:240}
 ];
 
-const EMERGENCY_BUTTON = { x: WORLD_W / 2, y: WORLD_H / 2, r: 30, range: 120 };
+const EMERGENCY_BUTTON = { x: WORLD_W / 2, y: WORLD_H / 2, r: 30, range: 130 };
 const VOTE_SECONDS = 30;
 
 const ROOM_ZONES = [
@@ -290,7 +290,7 @@ let keyPuzzle = null, keyLockUntil = 0, keyLockTimer = null;
 let voltState = null, voltRaf = null;
 let leakState = null, leakRaf = null;
 let camera = { x: 0, y: 0 }, aim = 0, playing = false, inMeeting = false, hasVoted = false;
-let voteTimeLeft = VOTE_SECONDS, votes = {}, meetingAlivePlayers = [];
+let voteTimeLeft = VOTE_SECONDS, votes = {}, meetingAlivePlayers = [], localVoteCountdown = null;
 const keys = {};
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -444,8 +444,54 @@ socket.on("matchEnded", ({ reason }) => {
   location.reload();
 });
 
+function startLocalVoteCountdown() {
+  if (localVoteCountdown) {
+    clearInterval(localVoteCountdown);
+    localVoteCountdown = null;
+  }
+  localVoteCountdown = setInterval(() => {
+    if (!inMeeting) {
+      clearInterval(localVoteCountdown);
+      localVoteCountdown = null;
+      return;
+    }
+    voteTimeLeft = Math.max(0, voteTimeLeft - 1);
+    document.getElementById("voteTimer").textContent = `${voteTimeLeft} sn`;
+    if (voteTimeLeft <= 0) {
+      clearInterval(localVoteCountdown);
+      localVoteCountdown = null;
+      resolveLocalVoteTimeout();
+    }
+  }, 1000);
+}
+
+function resolveLocalVoteTimeout() {
+  if (!inMeeting) return;
+  const counts = {};
+  Object.values(votes).forEach((v) => {
+    if (v && v !== "SKIP") {
+      counts[v] = (counts[v] || 0) + 1;
+    }
+  });
+  let topId = null, maxVotes = 0, tie = false;
+  Object.entries(counts).forEach(([id, c]) => {
+    if (c > maxVotes) { maxVotes = c; topId = id; tie = false; }
+    else if (c === maxVotes) { tie = true; }
+  });
+
+  if (!tie && topId && players[topId]) {
+    players[topId].alive = false;
+    if (topId === myId) {
+      document.getElementById("hudStatus").textContent = "Durum: Oylamayla Elendin";
+    }
+    endMeetingUI(`${players[topId].name} en çok oyu alarak (${maxVotes} oy) elendi!`);
+  } else {
+    endMeetingUI("30 saniyelik oylama süresi doldu; kimse elenmedi.");
+  }
+}
+
 function applyVoteState(payload = {}) {
-  if (Array.isArray(payload.alivePlayers)) {
+  if (Array.isArray(payload.alivePlayers) && payload.alivePlayers.length > 0) {
     meetingAlivePlayers = payload.alivePlayers;
     const aliveIds = new Set(payload.alivePlayers.map((p) => p.id));
     Object.values(players).forEach((p) => {
@@ -453,7 +499,7 @@ function applyVoteState(payload = {}) {
     });
   }
   if (payload.votes && typeof payload.votes === "object") {
-    votes = { ...payload.votes };
+    votes = { ...votes, ...payload.votes };
     hasVoted = Boolean(myId && votes[myId]);
   }
   if (typeof payload.voteTimeLeft === "number") {
@@ -487,6 +533,12 @@ function triggerEmergencyMeeting() {
   const me = players[myId];
   if (!me || me.alive === false) return;
   if (!isNearEmergencyButton(me)) return;
+
+  voteTimeLeft = VOTE_SECONDS;
+  votes = {};
+  hasVoted = false;
+  meetingAlivePlayers = Object.values(players).filter((p) => p.alive !== false);
+  openMeetingImmediately(me.name || "Oyuncu");
   socket.emit("emergencyMeeting");
 }
 
@@ -494,6 +546,7 @@ function openMeetingImmediately(callerName) {
   inMeeting = true;
   closeTask();
   syncEmergencyFab();
+  startLocalVoteCountdown();
 
   const me = players[myId];
   const isAlive = Boolean(me && me.alive !== false);
@@ -507,7 +560,7 @@ function openMeetingImmediately(callerName) {
       ? "30 saniye içinde oyunu seç! En çok oyu alan elenir."
       : "Elendiğin için oylamayı izliyorsun.";
   } else {
-    document.getElementById("voteStatus").textContent = "Oyun sunucuya kaydedildi, diğer oylar bekleniyor...";
+    document.getElementById("voteStatus").textContent = "Oyun kaydedildi, diğer oylar bekleniyor...";
   }
 
   document.getElementById("btnSkipVote").disabled = !isAlive || hasVoted;
@@ -516,6 +569,10 @@ function openMeetingImmediately(callerName) {
 }
 
 function endMeetingUI(summaryText) {
+  if (localVoteCountdown) {
+    clearInterval(localVoteCountdown);
+    localVoteCountdown = null;
+  }
   inMeeting = false;
   hasVoted = false;
   votes = {};
@@ -538,9 +595,13 @@ function renderVoteList() {
   const isAlive = Boolean(me && me.alive !== false);
   const canVote = Boolean(isAlive && !hasVoted && inMeeting);
 
-  const candidates = meetingAlivePlayers.length
+  let candidates = meetingAlivePlayers.length
     ? meetingAlivePlayers
     : Object.values(players).filter((p) => p.alive !== false);
+
+  if (!candidates.length && me) {
+    candidates = [{ id: me.id, name: me.name, alive: true }];
+  }
 
   const votedCount = Object.keys(votes).length;
   const totalAlive = candidates.length;
@@ -625,7 +686,7 @@ window.addEventListener("keydown", (e) => {
   const tag = document.activeElement ? document.activeElement.tagName : "";
   if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
 
-  if (e.code === "Space") {
+  if (e.code === "Space" || e.key === " ") {
     e.preventDefault();
     if (!e.repeat && playing && !inMeeting) {
       action();
@@ -636,7 +697,7 @@ window.addEventListener("keydown", (e) => {
 });
 
 window.addEventListener("keyup", (e) => {
-  if (e.code === "Space") {
+  if (e.code === "Space" || e.key === " ") {
     e.preventDefault();
     return;
   }
@@ -663,7 +724,7 @@ canvas.addEventListener("click", (e) => {
 
   if (
     isNearEmergencyButton(me) &&
-    Math.hypot(clickWorldX - EMERGENCY_BUTTON.x, clickWorldY - EMERGENCY_BUTTON.y) <= EMERGENCY_BUTTON.r + 36
+    Math.hypot(clickWorldX - EMERGENCY_BUTTON.x, clickWorldY - EMERGENCY_BUTTON.y) <= EMERGENCY_BUTTON.r + 45
   ) {
     triggerEmergencyMeeting();
     return;
