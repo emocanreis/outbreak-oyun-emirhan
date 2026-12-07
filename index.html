@@ -314,12 +314,15 @@ socket.on("lobbyUpdate", (data) => {
 
 socket.on("matchStarted", (data) => {
   players = {};
-  data.players.forEach((p) => { players[p.id] = p; });
+  data.players.forEach((p) => {
+    players[p.id] = { ...p, alive: p.alive !== false };
+  });
   tasks = buildSevenTasks(data.tasks);
   playing = true;
   inMeeting = false;
   hasVoted = false;
   votes = {};
+  document.getElementById("hudStatus").textContent = "Durum: Hayatta";
   document.getElementById("lobbyScreen").style.display = "none";
   document.getElementById("gameScreen").style.display = "block";
   showRoleBanner();
@@ -355,7 +358,17 @@ socket.on("taskUpdated", (serverTasks) => {
 });
 socket.on("timeUpdate", (t) => updateHud(t));
 
-socket.on("emergencyMeeting", ({ callerName, voteDuration } = {}) => {
+socket.on("emergencyMeeting", ({ callerName, voteDuration, players: srvPlayers } = {}) => {
+  if (Array.isArray(srvPlayers)) {
+    srvPlayers.forEach((sp) => {
+      if (players[sp.id]) {
+        players[sp.id].alive = sp.alive !== false;
+        players[sp.id].name = sp.name || players[sp.id].name;
+      } else {
+        players[sp.id] = { ...sp, alive: sp.alive !== false };
+      }
+    });
+  }
   startMeetingUI(callerName, voteDuration || VOTE_SECONDS);
 });
 
@@ -371,7 +384,11 @@ socket.on("voteUpdate", (serverVotes) => {
   renderVoteList();
 });
 
-socket.on("playerEjected", ({ ejectedId, ejectedName, message } = {}) => {
+socket.on("playerEjected", ({ ejectedId, ejectedName, votes: finalVotes, message } = {}) => {
+  if (finalVotes && typeof finalVotes === "object") {
+    votes = finalVotes;
+    renderVoteList();
+  }
   if (ejectedId && players[ejectedId]) {
     players[ejectedId].alive = false;
     if (ejectedId === myId) {
@@ -394,38 +411,43 @@ socket.on("matchEnded", ({ reason }) => {
 });
 
 function triggerEmergencyMeeting() {
-  if (inMeeting) return;
+  if (inMeeting || !playing) return;
   const me = players[myId];
+  if (!me || me.alive === false) return;
   socket.emit("emergencyMeeting");
-  startMeetingUI(me ? me.name : "Bir oyuncu", VOTE_SECONDS);
 }
 
 function startMeetingUI(callerName, duration = VOTE_SECONDS) {
-  if (inMeeting) return;
+  clearTimeout(meetingTimeout);
+  clearInterval(voteCountdownInterval);
+
   inMeeting = true;
   hasVoted = false;
   votes = {};
   voteTimeLeft = duration;
   closeTask();
-  clearTimeout(meetingTimeout);
-  clearInterval(voteCountdownInterval);
 
+  document.getElementById("voteModal").style.display = "none";
   const flash = document.getElementById("meetingFlash");
   document.getElementById("meetingCallerText").textContent =
-    callerName ? `${callerName} acil çağrı butonuna bastı! 30 sn oylama açılıyor...` : "Acil çağrı butonu basıldı! 30 sn oylama açılıyor...";
+    callerName ? `${callerName} acil çağrı butonuna bastı! Tüm oyuncular toplantıda...` : "Acil çağrı butonu basıldı! Tüm oyuncular toplantıda...";
   flash.style.display = "flex";
 
   meetingTimeout = setTimeout(() => {
     flash.style.display = "none";
-    if (!inMeeting) return;
-    document.getElementById("voteStatus").textContent = "Oyunu seç (30 sn).";
+    if (!inMeeting || !playing) return;
+    const me = players[myId];
+    const isAlive = Boolean(me && me.alive !== false);
+    document.getElementById("voteStatus").textContent = isAlive
+      ? "Oyunu seç (30 sn). En çok oyu alan elenir."
+      : "Elendiğin için oylamayı izliyorsun.";
     document.getElementById("voteTimer").textContent = `${voteTimeLeft} sn`;
-    document.getElementById("btnSkipVote").disabled = false;
+    document.getElementById("btnSkipVote").disabled = !isAlive;
     renderVoteList();
     document.getElementById("voteModal").style.display = "flex";
 
     voteCountdownInterval = setInterval(() => {
-      if (!inMeeting) {
+      if (!inMeeting || !playing) {
         clearInterval(voteCountdownInterval);
         return;
       }
@@ -433,37 +455,9 @@ function startMeetingUI(callerName, duration = VOTE_SECONDS) {
       document.getElementById("voteTimer").textContent = `${voteTimeLeft} sn`;
       if (voteTimeLeft <= 0) {
         clearInterval(voteCountdownInterval);
-        resolveLocalVoteIfNeeded(true);
       }
     }, 1000);
-  }, 1800);
-}
-
-function resolveLocalVoteIfNeeded(forceEnd = false) {
-  const aliveList = Object.values(players).filter((p) => p.alive);
-  if (!aliveList.length) return;
-  if (!forceEnd && Object.keys(votes).length < aliveList.length) return;
-
-  const counts = {};
-  Object.values(votes).forEach((v) => {
-    if (v && v !== "SKIP") counts[v] = (counts[v] || 0) + 1;
-  });
-
-  let topId = null, maxVotes = 0, tie = false;
-  Object.entries(counts).forEach(([id, c]) => {
-    if (c > maxVotes) { maxVotes = c; topId = id; tie = false; }
-    else if (c === maxVotes) { tie = true; }
-  });
-
-  if (!tie && topId && players[topId]) {
-    players[topId].alive = false;
-    if (topId === myId) {
-      document.getElementById("hudStatus").textContent = "Durum: Oylamayla Elendin";
-    }
-    endMeetingUI(`${players[topId].name} en çok oyu alarak (${maxVotes} oy) elendi!`);
-  } else {
-    endMeetingUI("Süre doldu veya oylar eşit çıktı; kimse elenmedi.");
-  }
+  }, 1500);
 }
 
 function endMeetingUI(summaryText) {
@@ -485,11 +479,11 @@ function endMeetingUI(summaryText) {
 function renderVoteList() {
   const listEl = document.getElementById("voteList");
   const me = players[myId];
-  const canVote = Boolean(me && me.alive && !hasVoted);
+  const canVote = Boolean(me && me.alive !== false && !hasVoted);
   listEl.innerHTML = "";
 
   Object.values(players).forEach((p) => {
-    if (!p.alive) return;
+    if (p.alive === false) return;
     const count = Object.values(votes).filter((v) => v === p.id).length;
     const row = document.createElement("div");
     row.className = "vote-item";
@@ -525,17 +519,13 @@ function renderVoteList() {
 
 function castVote(targetId) {
   const me = players[myId];
-  if (!me || !me.alive || hasVoted || !inMeeting) return;
+  if (!me || me.alive === false || hasVoted || !inMeeting) return;
   hasVoted = true;
   votes[myId] = targetId;
   document.getElementById("voteStatus").textContent =
-    targetId === "SKIP" ? "Pas geçtin, diğer oylar bekleniyor..." : "Oyun verildi, diğer oylar bekleniyor...";
+    targetId === "SKIP" ? "Pas geçtin, diğer oyuncular bekleniyor..." : "Oyun verildi, diğer oyuncular bekleniyor...";
   renderVoteList();
   socket.emit("votePlayer", { targetId });
-
-  setTimeout(() => {
-    if (inMeeting) resolveLocalVoteIfNeeded(false);
-  }, 900);
 }
 
 function getZoneForTask(task, idx) {
@@ -911,7 +901,7 @@ function openTaskModal(t) {
 
 function action() {
   const me = players[myId];
-  if (!me || !me.alive || activeTask || inMeeting) return;
+  if (!me || me.alive === false || activeTask || inMeeting) return;
 
   if (Math.hypot(me.x - EMERGENCY_BUTTON.x, me.y - EMERGENCY_BUTTON.y) < EMERGENCY_BUTTON.r + 36) {
     triggerEmergencyMeeting();
@@ -920,7 +910,7 @@ function action() {
 
   if (me.role === "zombie") {
     Object.values(players).forEach((other) => {
-      if (other.id !== myId && other.alive && other.role === "survivor") {
+      if (other.id !== myId && other.alive !== false && other.role === "survivor") {
         if (Math.hypot(me.x - other.x, me.y - other.y) < 48) {
           socket.emit("killPlayer", other.id);
         }
@@ -967,7 +957,7 @@ function keyPad(k) {
 function loop() {
   if (!playing) return;
   const me = players[myId];
-  if (me && me.alive && !activeTask && !inMeeting) {
+  if (me && me.alive !== false && !activeTask && !inMeeting) {
     let dx = 0, dy = 0;
     if (keys.KeyW || keys.ArrowUp) dy -= 1;
     if (keys.KeyS || keys.ArrowDown) dy += 1;
@@ -1065,7 +1055,7 @@ function loop() {
   });
 
   Object.values(players).forEach((p) => {
-    if (!p.alive) return;
+    if (p.alive === false) return;
     ctx.beginPath();
     ctx.arc(p.x, p.y, 14, 0, Math.PI * 2);
     ctx.fillStyle = (p.id === myId && p.role === "zombie") ? "#ff4d4d" : "#b8f26b";
