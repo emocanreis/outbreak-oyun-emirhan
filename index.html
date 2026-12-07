@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>EMOREIS1903 — OUTBREAK Özel Oda</title>
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{margin:0;background:#070b10;color:#e8f1f6;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+button,input{font:inherit;outline:none}
+.app{max-width:1100px;margin:auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+header{display:flex;justify-content:space-between;align-items:center;background:#101822;padding:14px 20px;border-radius:14px;border:1px solid #213142;flex-wrap:wrap;gap:10px}
+.logo-title{font-size:clamp(20px,4vw,26px);font-weight:900;letter-spacing:2px;color:#fff}
+.logo-title span{color:#b8f26b}
+.pill{background:#182534;border:1px solid #2d4156;color:#a8bdd1;padding:6px 14px;border-radius:20px;font-size:12px;font-weight:700}
+.panel{background:#111a24;border:1px solid #203042;border-radius:16px;padding:20px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.field{background:#0a1017;border:1px solid #25374a;color:#fff;padding:10px 14px;border-radius:8px;font-size:14px}
+.btn-main{background:#b8f26b;color:#0b1406;border:0;padding:11px 20px;border-radius:10px;font-weight:800;cursor:pointer}
+.btn-sec{background:#1f2e3d;color:#fff;border:1px solid #31465c;padding:10px 16px;border-radius:8px;font-weight:700;cursor:pointer}
+.players-box{background:#0c131b;border:1px solid #203042;border-radius:12px;padding:14px;margin-top:12px}
+.hud{display:flex;justify-content:space-between;align-items:center;background:#141f2b;padding:10px 16px;border-radius:10px;margin-bottom:10px;gap:8px;flex-wrap:wrap;border:1px solid #223447}
+.badge{background:#0b1219;padding:6px 12px;border-radius:7px;font-size:13px;font-weight:700;border:1px solid #213245}
+.canvas-wrap{position:relative;width:100%;max-width:860px;margin:0 auto}
+canvas{display:block;width:100%;height:auto;background:#0b1117;border:2px solid #243649;border-radius:12px}
+.modal{position:absolute;inset:0;background:#05080ce6;display:none;align-items:center;justify-content:center;border-radius:12px;z-index:20;padding:20px}
+.box{background:#131d27;border:2px solid #b8f26b;border-radius:14px;padding:20px;width:100%;max-width:380px;text-align:center}
+.code-disp{font-family:monospace;font-size:26px;letter-spacing:6px;background:#070d13;color:#b8f26b;padding:10px;border-radius:8px;margin:12px 0}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:190px;margin:auto}
+.keypad button{background:#1a2836;color:#fff;border:1px solid #2d4257;padding:10px;border-radius:6px;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo-title">EMOREIS1903 <span>OUTBREAK</span></div>
+    <div class="pill" id="roomPill">ODA: YOK</div>
+  </header>
+
+  <section id="lobbyScreen" class="panel">
+    <h2>Özel Oda (Sadece Arkadaşlarınla)</h2>
+    <div class="row">
+      <input id="nameInput" class="field" placeholder="Adın" value="EmoReis" style="width:160px">
+      <select id="mapSelect" class="field">
+        <option value="lab">🧪 Gizli Laboratuvar</option>
+        <option value="hospital">🏥 Terk Edilmiş Hastane</option>
+        <option value="bunker">🚧 Yeraltı Sığınağı</option>
+        <option value="city">🌆 Karantina Bölgesi</option>
+      </select>
+      <button class="btn-main" id="btnCreate">Oda Kur</button>
+    </div>
+
+    <div class="row">
+      <input id="codeInput" class="field" placeholder="Oda Kodu (Örn: A1B2C)" style="width:180px;text-transform:uppercase">
+      <button class="btn-sec" id="btnJoin">Odaya Katıl</button>
+    </div>
+
+    <div class="players-box">
+      <strong>Odadaki Oyuncular:</strong>
+      <div id="playerList" style="margin-top:8px;color:#b5c7d8">Henüz bir odada değilsin.</div>
+      <div style="margin-top:14px">
+        <button class="btn-main" id="btnStartMatch" style="display:none">Maçı Başlat</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="gameScreen" style="display:none">
+    <div class="hud">
+      <div class="badge" id="hudRole">ROL: -</div>
+      <div class="badge" id="hudTasks">Görevler: 0 / 5</div>
+      <div class="badge" id="hudTimer">Süre: 03:00</div>
+      <div class="badge" id="hudStatus">Durum: Hayatta</div>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="gameCanvas" width="860" height="540"></canvas>
+      <div class="modal" id="taskModal">
+        <div class="box" id="wireBox">
+          <h3>🔌 Elektrik Panosu</h3>
+          <p style="font-size:12px;color:#9ab0c4">Kabloyu bağlamak için düğmeye bas</p>
+          <button class="btn-main" onclick="finishTask()">Kabloları Bağla</button>
+          <button class="btn-sec" onclick="closeTask()" style="margin-left:8px">İptal</button>
+        </div>
+        <div class="box" id="codeBox" style="display:none">
+          <h3>🔐 Terminal Şifresi</h3>
+          <p style="font-size:12px;color:#9ab0c4">Kod: <strong style="color:#b8f26b">1903</strong></p>
+          <div class="code-disp" id="codeDisp">____</div>
+          <div class="keypad">
+            <button onclick="keyPad('1')">1</button><button onclick="keyPad('9')">9</button><button onclick="keyPad('0')">0</button>
+            <button onclick="keyPad('3')">3</button><button onclick="keyPad('5')">5</button><button onclick="keyPad('7')">7</button>
+            <button onclick="keyPad('C')" style="background:#ff5454">C</button><button onclick="keyPad('8')">8</button><button onclick="keyPad('OK')" style="background:#b8f26b;color:#000">OK</button>
+          </div>
+          <button class="btn-sec" onclick="closeTask()" style="margin-top:10px">İptal</button>
+        </div>
+      </div>
+    </div>
+    <p style="font-size:12px;color:#8fa2b5;text-align:center">WASD / Yön Tuşları: Hareket • Fare: Fener • SPACE: Görev veya Zombiyken Avla</p>
+  </section>
+</div>
+
+<script>
+// Kendi yayınladığın sunucu adresini buraya yaz (Örn: "https://emoreis1903-server.onrender.com")
+const SERVER_URL = "https://emoreis1903-sunucu.onrender.com";
+const socket = io(SERVER_URL);
+
+const WORLD_W = 1600, WORLD_H = 1100;
+const WALLS = [
+  {x:0,y:0,w:WORLD_W,h:28},{x:0,y:WORLD_H-28,w:WORLD_W,h:28},{x:0,y:0,w:28,h:WORLD_H},{x:WORLD_W-28,y:0,w:28,h:WORLD_H},
+  {x:260,y:28,w:24,h:340},{x:260,y:520,w:24,h:320},{x:560,y:220,w:320,h:24},{x:560,y:220,w:24,h:260},
+  {x:1080,y:28,w:24,h:420},{x:1080,y:620,w:24,h:452},{x:420,y:760,w:420,h:24},{x:1220,y:420,w:220,h:24}
+];
+const EXIT_ZONE = { x: 1460, y: 960, r: 42 };
+
+let myId = null, roomCode = null, players = {}, tasks = [], activeTask = null, typedCode = "";
+let camera = { x: 0, y: 0 }, aim = 0, playing = false;
+const keys = {};
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+socket.on("connect", () => { myId = socket.id; });
+socket.on("errorMsg", (m) => alert(m));
+
+document.getElementById("btnCreate").onclick = () => {
+  socket.emit("createRoom", {
+    name: document.getElementById("nameInput").value,
+    map: document.getElementById("mapSelect").value
+  });
+};
+document.getElementById("btnJoin").onclick = () => {
+  socket.emit("joinRoom", {
+    code: document.getElementById("codeInput").value,
+    name: document.getElementById("nameInput").value
+  });
+};
+document.getElementById("btnStartMatch").onclick = () => socket.emit("startMatch");
+
+socket.on("lobbyUpdate", (data) => {
+  roomCode = data.code;
+  document.getElementById("roomPill").textContent = "ODA: " + data.code;
+  document.getElementById("playerList").innerHTML = data.players
+    .map((p) => `• ${p.name} ${p.id === data.hostId ? "(Kurucu)" : ""}`)
+    .join("<br>");
+  document.getElementById("btnStartMatch").style.display =
+    data.hostId === myId ? "inline-block" : "none";
+});
+
+socket.on("matchStarted", (data) => {
+  players = {};
+  data.players.forEach((p) => { players[p.id] = p; });
+  tasks = data.tasks;
+  playing = true;
+  document.getElementById("lobbyScreen").style.display = "none";
+  document.getElementById("gameScreen").style.display = "block";
+  updateHud(data.timeLeft);
+  requestAnimationFrame(loop);
+});
+
+socket.on("playerMoved", ({ id, x, y, aim: a }) => {
+  if (players[id]) { players[id].x = x; players[id].y = y; players[id].aim = a; }
+});
+socket.on("taskUpdated", (serverTasks) => { tasks = serverTasks; updateHud(); });
+socket.on("timeUpdate", (t) => updateHud(t));
+socket.on("playerKilled", ({ victimId }) => {
+  if (players[victimId]) players[victimId].alive = false;
+  if (victimId === myId) document.getElementById("hudStatus").textContent = "Durum: Avlandın (İzleyici)";
+});
+socket.on("matchEnded", ({ reason }) => {
+  playing = false;
+  alert(reason);
+  location.reload();
+});
+
+function updateHud(timeLeft) {
+  const me = players[myId];
+  if (me) {
+    document.getElementById("hudRole").textContent = "ROL: " + (me.role === "zombie" ? "ZOMBİ" : "İNSAN");
+  }
+  const done = tasks.filter((t) => t.done).length;
+  document.getElementById("hudTasks").textContent = `Görevler: ${done}/${tasks.length}${done === tasks.length ? " • ÇIKIŞA!" : ""}`;
+  if (typeof timeLeft === "number") {
+    const m = String(Math.floor(timeLeft / 60)).padStart(2, "0");
+    const s = String(timeLeft % 60).padStart(2, "0");
+    document.getElementById("hudTimer").textContent = `Süre: ${m}:${s}`;
+  }
+}
+
+window.addEventListener("keydown", (e) => {
+  keys[e.code] = true;
+  if (e.code === "Space" && !e.repeat && playing) action();
+});
+window.addEventListener("keyup", (e) => { keys[e.code] = false; });
+
+canvas.addEventListener("mousemove", (e) => {
+  const me = players[myId];
+  if (!me) return;
+  const r = canvas.getBoundingClientRect();
+  const sx = (e.clientX - r.left) * (canvas.width / r.width);
+  const sy = (e.clientY - r.top) * (canvas.height / r.height);
+  aim = Math.atan2(sy - (me.y - camera.y), sx - (me.x - camera.x));
+});
+
+function canMove(nx, ny, rad) {
+  return !WALLS.some((w) => {
+    const cx = Math.max(w.x, Math.min(nx, w.x + w.w));
+    const cy = Math.max(w.y, Math.min(ny, w.y + w.h));
+    return (nx - cx) ** 2 + (ny - cy) ** 2 < rad * rad;
+  });
+}
+
+function action() {
+  const me = players[myId];
+  if (!me || !me.alive || activeTask) return;
+  if (me.role === "zombie") {
+    Object.values(players).forEach((other) => {
+      if (other.id !== myId && other.alive && other.role === "survivor") {
+        if (Math.hypot(me.x - other.x, me.y - other.y) < 42) {
+          socket.emit("killPlayer", other.id);
+        }
+      }
+    });
+  } else {
+    tasks.forEach((t) => {
+      if (!t.done && Math.hypot(me.x - t.x, me.y - t.y) < 38) {
+        activeTask = t;
+        typedCode = "";
+        document.getElementById("codeDisp").textContent = "____";
+        document.getElementById("taskModal").style.display = "flex";
+        document.getElementById("wireBox").style.display = t.type === "wire" ? "block" : "none";
+        document.getElementById("codeBox").style.display = t.type === "code" ? "block" : "none";
+      }
+    });
+  }
+}
+
+function closeTask() { activeTask = null; document.getElementById("taskModal").style.display = "none"; }
+function finishTask() { if (activeTask) { socket.emit("completeTask", activeTask.id); closeTask(); } }
+function keyPad(k) {
+  if (k === "C") typedCode = "";
+  else if (k === "OK") { if (typedCode === "1903") finishTask(); else typedCode = ""; }
+  else if (typedCode.length < 4) typedCode += k;
+  document.getElementById("codeDisp").textContent = typedCode.padEnd(4, "_");
+}
+
+function loop() {
+  if (!playing) return;
+  const me = players[myId];
+  if (me && me.alive && !activeTask) {
+    let dx = 0, dy = 0;
+    if (keys.KeyW || keys.ArrowUp) dy -= 1;
+    if (keys.KeyS || keys.ArrowDown) dy += 1;
+    if (keys.KeyA || keys.ArrowLeft) dx -= 1;
+    if (keys.KeyD || keys.ArrowRight) dx += 1;
+    if (dx && dy) { dx *= 0.7071; dy *= 0.7071; }
+    if (dx || dy) aim = Math.atan2(dy, dx);
+
+    const speed = 3.5;
+    const nx = me.x + dx * speed;
+    const ny = me.y + dy * speed;
+    if (canMove(nx, me.y, 14)) me.x = nx;
+    if (canMove(me.x, ny, 14)) me.y = ny;
+
+    camera.x = Math.max(0, Math.min(WORLD_W - canvas.width, me.x - canvas.width / 2));
+    camera.y = Math.max(0, Math.min(WORLD_H - canvas.height, me.y - canvas.height / 2));
+    socket.emit("move", { x: me.x, y: me.y, aim });
+
+    if (me.role === "survivor" && tasks.every((t) => t.done)) {
+      if (Math.hypot(me.x - EXIT_ZONE.x, me.y - EXIT_ZONE.y) <= EXIT_ZONE.r + 14) {
+        socket.emit("reachedExit");
+      }
+    }
+  }
+
+  // Çizim
+  ctx.save();
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.translate(-camera.x, -camera.y);
+  ctx.fillStyle = "#13202a";
+  ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+  const allDone = tasks.every((t) => t.done);
+  ctx.beginPath();
+  ctx.arc(EXIT_ZONE.x, EXIT_ZONE.y, EXIT_ZONE.r, 0, Math.PI * 2);
+  ctx.fillStyle = allDone ? "#5cdb9544" : "#ffffff12";
+  ctx.fill();
+  ctx.strokeStyle = allDone ? "#5cdb95" : "#66788a";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.fillStyle = "#355064";
+  WALLS.forEach((w) => ctx.fillRect(w.x, w.y, w.w, w.h));
+
+  tasks.forEach((t) => {
+    ctx.beginPath();
+    ctx.arc(t.x, t.y, 15, 0, Math.PI * 2);
+    ctx.fillStyle = t.done ? "#4da6ff" : "#b8f26b";
+    ctx.fill();
+  });
+
+  Object.values(players).forEach((p) => {
+    if (!p.alive) return;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 14, 0, Math.PI * 2);
+    ctx.fillStyle = p.role === "zombie" ? "#ff4d4d" : "#b8f26b";
+    ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.font = "11px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText(p.id === myId ? `${p.name} (SEN)` : p.name, p.x, p.y - 20);
+  });
+  ctx.restore();
+
+  // Karanlık & Fener
+  if (me) {
+    const px = me.x - camera.x, py = me.y - camera.y;
+    const dark = document.createElement("canvas");
+    dark.width = canvas.width; dark.height = canvas.height;
+    const dctx = dark.getContext("2d");
+    dctx.fillStyle = "rgba(4, 7, 12, 0.90)";
+    dctx.fillRect(0, 0, canvas.width, canvas.height);
+    dctx.globalCompositeOperation = "destination-out";
+
+    const aura = dctx.createRadialGradient(px, py, 20, px, py, 130);
+    aura.addColorStop(0, "rgba(0,0,0,1)"); aura.addColorStop(1, "rgba(0,0,0,0)");
+    dctx.fillStyle = aura; dctx.beginPath(); dctx.arc(px, py, 130, 0, Math.PI * 2); dctx.fill();
+
+    const beam = dctx.createRadialGradient(px, py, 15, px, py, 290);
+    beam.addColorStop(0, "rgba(0,0,0,1)"); beam.addColorStop(1, "rgba(0,0,0,0)");
+    dctx.fillStyle = beam; dctx.beginPath();
+    dctx.moveTo(px, py); dctx.arc(px, py, 290, aim - 0.44, aim + 0.44); dctx.closePath(); dctx.fill();
+    ctx.drawImage(dark, 0, 0);
+  }
+
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
