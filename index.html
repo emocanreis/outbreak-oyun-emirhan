@@ -19,23 +19,55 @@ header{display:flex;justify-content:space-between;align-items:center;background:
 .field{background:#0a1017;border:1px solid #25374a;color:#fff;padding:10px 14px;border-radius:8px;font-size:14px}
 .btn-main{background:#b8f26b;color:#0b1406;border:0;padding:11px 20px;border-radius:10px;font-weight:800;cursor:pointer}
 .btn-sec{background:#1f2e3d;color:#fff;border:1px solid #31465c;padding:10px 16px;border-radius:8px;font-weight:700;cursor:pointer}
+.btn-danger{background:#ff4d4d;color:#fff;border:0;padding:9px 14px;border-radius:8px;font-weight:800;cursor:pointer}
 .players-box{background:#0c131b;border:1px solid #203042;border-radius:12px;padding:14px;margin-top:12px}
 .hud{display:flex;justify-content:space-between;align-items:center;background:#141f2b;padding:10px 16px;border-radius:10px;margin-bottom:10px;gap:8px;flex-wrap:wrap;border:1px solid #223447}
-.badge{background:#0b1219;padding:6px 12px;border-radius:7px;font-size:13px;font-weight:700;border:1px solid #213245}
+.badge{background:#0b1219;padding:6px 14px;border-radius:7px;font-size:13px;font-weight:700;border:1px solid #213245}
+.badge.impostor{background:#3a1016;border-color:#ff4d4d;color:#ff8585}
+.badge.survivor{background:#122b18;border-color:#5cdb95;color:#9ef2be}
+
 .canvas-wrap{position:relative;width:100%;max-width:860px;margin:0 auto}
 canvas{display:block;width:100%;height:auto;background:#0b1117;border:2px solid #243649;border-radius:12px}
+
+.role-banner{position:absolute;top:18px;left:50%;transform:translateX(-50%);z-index:25;padding:14px 26px;border-radius:14px;text-align:center;display:none;pointer-events:none;box-shadow:0 12px 35px rgba(0,0,0,0.8);min-width:320px}
+.role-banner.impostor{background:rgba(48,10,16,0.95);border:2px solid #ff4d4d;color:#fff}
+.role-banner.survivor{background:rgba(14,38,22,0.95);border:2px solid #5cdb95;color:#fff}
+.role-banner-title{font-size:20px;font-weight:900;letter-spacing:1px}
+.role-banner.impostor .role-banner-title{color:#ff6b6b}
+.role-banner.survivor .role-banner-title{color:#7ef2a6}
+.role-banner-sub{font-size:13px;color:#d6e4f0;margin-top:4px}
+
+.meeting-flash{position:absolute;inset:0;background:rgba(10,16,24,0.92);z-index:28;display:none;align-items:center;justify-content:center;flex-direction:column;border-radius:12px;text-align:center;padding:20px}
+.meeting-flash-title{font-size:clamp(26px,5vw,42px);font-weight:900;letter-spacing:3px;color:#ff5454;text-shadow:0 0 24px rgba(255,84,84,0.45)}
+.meeting-flash-sub{font-size:14px;color:#c7d8e8;margin-top:8px}
+
 .modal{position:absolute;inset:0;background:#05080ce6;display:none;align-items:center;justify-content:center;border-radius:12px;z-index:20;padding:20px}
-.box{background:#131d27;border:2px solid #b8f26b;border-radius:14px;padding:20px;width:100%;max-width:390px;text-align:center}
+.box{background:#131d27;border:2px solid #b8f26b;border-radius:14px;padding:20px;width:100%;max-width:430px;text-align:center}
+.vote-box{background:#131d27;border:2px solid #ff5454;border-radius:14px;padding:20px;width:100%;max-width:460px;text-align:left}
+.vote-list{display:flex;flex-direction:column;gap:8px;margin:14px 0}
+.vote-item{display:flex;justify-content:space-between;align-items:center;background:#0b1219;border:1px solid #223447;padding:10px 14px;border-radius:10px;gap:10px}
+.vote-count{font-size:12px;font-weight:800;color:#ffd166;background:#1a2634;padding:4px 9px;border-radius:999px}
 .code-disp{font-family:monospace;font-size:26px;letter-spacing:6px;background:#070d13;color:#b8f26b;padding:10px;border-radius:8px;margin:12px 0}
 .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:190px;margin:auto}
 .keypad button{background:#1a2836;color:#fff;border:1px solid #2d4257;padding:10px;border-radius:6px;font-weight:700;cursor:pointer}
 .wire-board{display:flex;justify-content:space-between;align-items:center;gap:14px;background:#0b1219;padding:14px;border-radius:10px;margin:12px 0;border:1px solid #223447}
 .wire-col{display:flex;flex-direction:column;gap:10px}
-.wire-btn{display:flex;align-items:center;gap:8px;background:#15202c;color:#fff;border:2px solid #2d4257;padding:7px 11px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;min-width:118px;justify-content:space-between}
-.wire-btn.selected{border-color:#fff;box-shadow:0 0 10px rgba(255,255,255,0.35)}
+.wire-btn{display:flex;align-items:center;gap:8px;background:#15202c;color:#fff;border:2px solid #2d4257;padding:8px 12px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;min-width:120px;justify-content:space-between}
+.wire-btn.selected{border-color:#fff;box-shadow:0 0 10px rgba(255,255,255,0.4)}
 .wire-btn.connected{border-color:#5cdb95;opacity:0.85}
 .wire-dot{width:14px;height:14px;border-radius:50%;display:inline-block;flex-shrink:0}
 .wire-status{min-height:18px;font-size:12px;color:#ffd166;margin-bottom:8px;font-weight:600}
+
+.key-puzzle-wrap{background:#0b1219;border:1px solid #223447;border-radius:10px;padding:10px;margin:10px 0}
+.key-canvas{display:block;width:100%;height:auto;background:#070d13;border-radius:8px;border:1px solid #1d2e3f}
+.key-buttons{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
+.key-pick-btn{background:#182534;color:#fff;border:1px solid #30475e;padding:9px 4px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer}
+.key-pick-btn:hover:not(:disabled){border-color:#b8f26b}
+.key-pick-btn:disabled{opacity:0.45;cursor:not-allowed}
+
+.volt-track{position:relative;height:36px;background:#070d13;border:1px solid #26394d;border-radius:999px;margin:12px 0;overflow:hidden}
+.volt-zone{position:absolute;top:0;bottom:0;left:38%;width:24%;background:rgba(92,219,149,0.28);border-left:2px solid #5cdb95;border-right:2px solid #5cdb95}
+.volt-needle{position:absolute;top:3px;bottom:3px;width:8px;border-radius:4px;background:#ffd166;box-shadow:0 0 10px rgba(255,209,102,0.8);left:0}
 </style>
 </head>
 <body>
@@ -75,17 +107,40 @@ canvas{display:block;width:100%;height:auto;background:#0b1117;border:2px solid 
   <section id="gameScreen" style="display:none">
     <div class="hud">
       <div class="badge" id="hudRole">ROL: -</div>
-      <div class="badge" id="hudTasks">Işıklar: 0 / 5</div>
-      <div class="badge" id="hudTimer">Süre: 03:00</div>
+      <div class="badge" id="hudTasks">Işıklar: 0 / 7</div>
+      <div class="badge" id="hudTimer">Süre: 03:30</div>
       <div class="badge" id="hudStatus">Durum: Hayatta</div>
     </div>
 
     <div class="canvas-wrap">
+      <div class="role-banner" id="roleBanner">
+        <div class="role-banner-title" id="roleBannerTitle">ROLÜNÜZ BELİRLENDİ</div>
+        <div class="role-banner-sub" id="roleBannerSub">Görevleri tamamla veya hayatta kal.</div>
+      </div>
+
+      <div class="meeting-flash" id="meetingFlash">
+        <div class="meeting-flash-title">TRANSPORT TOPLANTISI</div>
+        <div class="meeting-flash-sub" id="meetingCallerText">Acil çağrı butonu basıldı! Oylama açılıyor...</div>
+      </div>
+
       <canvas id="gameCanvas" width="860" height="540"></canvas>
+
+      <div class="modal" id="voteModal">
+        <div class="vote-box">
+          <h3 style="margin:0 0 6px;color:#ff6b6b">🚨 TRANSPORT TOPLANTISI — OYLAMA</h3>
+          <p style="margin:0;font-size:12px;color:#a8bdd1">En çok oyu alan oyuncu elenir. Kim impostor olabilir?</p>
+          <div class="vote-list" id="voteList"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <span id="voteStatus" style="font-size:12px;color:#ffd166">Oyunu seç.</span>
+            <button class="btn-sec" id="btnSkipVote" onclick="castVote('SKIP')">Pas Geç</button>
+          </div>
+        </div>
+      </div>
+
       <div class="modal" id="taskModal">
         <div class="box" id="wireBox">
           <h3>🔌 Kablo Bağlantısı</h3>
-          <p style="font-size:12px;color:#9ab0c4">Soldaki kabloyu seç, sağdaki aynı renk sokete bağla. Bağlandıkça oda ışığı yanar!</p>
+          <p style="font-size:12px;color:#9ab0c4">Soldan kablo seç, sağdaki aynı renk sokete bağla. Oda ışıkları yansın!</p>
           <div class="wire-status" id="wireStatus"></div>
           <div class="wire-board">
             <div class="wire-col" id="leftWires"></div>
@@ -94,6 +149,7 @@ canvas{display:block;width:100%;height:auto;background:#0b1117;border:2px solid 
           <button class="btn-sec" onclick="initWireGame()" style="margin-right:6px">Sıfırla</button>
           <button class="btn-sec" onclick="closeTask()">İptal</button>
         </div>
+
         <div class="box" id="codeBox" style="display:none">
           <h3>🔐 Terminal Şifresi</h3>
           <p style="font-size:12px;color:#9ab0c4">Kod: <strong style="color:#b8f26b">1903</strong></p>
@@ -105,9 +161,42 @@ canvas{display:block;width:100%;height:auto;background:#0b1117;border:2px solid 
           </div>
           <button class="btn-sec" onclick="closeTask()" style="margin-top:10px">İptal</button>
         </div>
+
+        <div class="box" id="keyBox" style="display:none">
+          <h3>🔑 5 Anahtar — 1 Kilit</h3>
+          <p style="font-size:12px;color:#9ab0c4">Hatları takip ederek sağdaki <strong style="color:#ffd166">KİLİDE</strong> bağlanan doğru anahtarı seç!</p>
+          <div class="wire-status" id="keyStatus"></div>
+          <div class="key-puzzle-wrap">
+            <canvas id="keyCanvas" class="key-canvas" width="360" height="190"></canvas>
+            <div class="key-buttons" id="keyButtons"></div>
+          </div>
+          <button class="btn-sec" onclick="closeTask()" style="margin-top:8px">İptal</button>
+        </div>
+
+        <div class="box" id="voltBox" style="display:none">
+          <h3>⚡ Voltaj Dengeleme</h3>
+          <p style="font-size:12px;color:#9ab0c4">İbre yeşil bölgedeyken <strong style="color:#5cdb95">Sabitle</strong> butonuna 3 kez bas!</p>
+          <div class="wire-status" id="voltStatus">İlerleme: 0 / 3</div>
+          <div class="volt-track">
+            <div class="volt-zone"></div>
+            <div class="volt-needle" id="voltNeedle"></div>
+          </div>
+          <button class="btn-main" type="button" onclick="lockVoltage()">Sabitle</button>
+          <button class="btn-sec" type="button" onclick="closeTask()" style="margin-left:8px">İptal</button>
+        </div>
+
+        <div class="box" id="leakBox" style="display:none">
+          <h3>☣️ Sızıntı Temizleme</h3>
+          <p style="font-size:12px;color:#9ab0c4">Kırmızı sızıntı noktalarına tıklayarak hepsini temizle!</p>
+          <div class="wire-status" id="leakStatus">Temizlenen: 0 / 5</div>
+          <div class="key-puzzle-wrap">
+            <canvas id="leakCanvas" class="key-canvas" width="360" height="190" style="cursor:crosshair"></canvas>
+          </div>
+          <button class="btn-sec" type="button" onclick="closeTask()" style="margin-top:8px">İptal</button>
+        </div>
       </div>
     </div>
-    <p style="font-size:12px;color:#8fa2b5;text-align:center">WASD / Yön Tuşları: Hareket • Fare: Fener • SPACE: Odadaki Kablo/Terminal Görevi veya Zombiyken Avla</p>
+    <p style="font-size:12px;color:#8fa2b5;text-align:center">WASD / Yön Tuşları: Hareket • Fare: Fener • SPACE: Ortada Acil Çağrı / Görev Yap (İnsan) / Avla (İmpostor)</p>
   </section>
 </div>
 
@@ -115,24 +204,39 @@ canvas{display:block;width:100%;height:auto;background:#0b1117;border:2px solid 
 const SERVER_URL = "https://emoreis1903-sunucu.onrender.com";
 const socket = io(SERVER_URL);
 
-const WORLD_W = 1600, WORLD_H = 1100;
+const WORLD_W = 2000, WORLD_H = 1400;
 const WALLS = [
   {x:0,y:0,w:WORLD_W,h:28},{x:0,y:WORLD_H-28,w:WORLD_W,h:28},{x:0,y:0,w:28,h:WORLD_H},{x:WORLD_W-28,y:0,w:28,h:WORLD_H},
-  {x:260,y:28,w:24,h:340},{x:260,y:520,w:24,h:320},{x:560,y:220,w:320,h:24},{x:560,y:220,w:24,h:260},
-  {x:1080,y:28,w:24,h:420},{x:1080,y:620,w:24,h:452},{x:420,y:760,w:420,h:24},{x:1220,y:420,w:220,h:24}
+  {x:320,y:28,w:26,h:410},{x:320,y:620,w:26,h:430},
+  {x:680,y:260,w:380,h:26},{x:680,y:260,w:26,h:310},
+  {x:1260,y:28,w:26,h:520},{x:1260,y:760,w:26,h:612},
+  {x:480,y:960,w:520,h:26},{x:1480,y:520,w:280,h:26},
+  {x:1480,y:220,w:26,h:220},{x:520,y:540,w:26,h:240}
 ];
 
-// 5 Oda / Bölge Işık Alanı (Görev sırasına veya en yakın göreve göre aydınlanır)
+const EMERGENCY_BUTTON = { x: WORLD_W / 2, y: WORLD_H / 2, r: 24 };
+
 const ROOM_ZONES = [
-  { name: "ODA 1: TRAFO", x: 145, y: 190, r: 175 },
-  { name: "ODA 2: SUNUCU", x: 420, y: 420, r: 185 },
-  { name: "ODA 3: JENERATÖR", x: 760, y: 510, r: 200 },
-  { name: "ODA 4: LABORATUVAR", x: 820, y: 920, r: 195 },
-  { name: "ODA 5: KONTROL", x: 1340, y: 690, r: 210 }
+  { name: "ODA 1: TRAFO", x: 170, y: 210, r: 185 },
+  { name: "ODA 2: SUNUCU", x: 510, y: 390, r: 190 },
+  { name: "ODA 3: JENERATÖR", x: 960, y: 460, r: 205 },
+  { name: "ODA 4: LABORATUVAR", x: 740, y: 1140, r: 205 },
+  { name: "ODA 5: KONTROL", x: 1580, y: 740, r: 215 },
+  { name: "ODA 6: KARANTİNA", x: 1740, y: 260, r: 195 },
+  { name: "ODA 7: REAKTÖR", x: 1460, y: 1160, r: 215 }
 ];
 
-const EXIT_ZONE = { x: 1460, y: 960, r: 42 };
+const FALLBACK_TASKS = [
+  { id: "t1", type: "wire", x: 170, y: 210, zoneIndex: 0, done: false },
+  { id: "t2", type: "key", x: 510, y: 390, zoneIndex: 1, done: false },
+  { id: "t3", type: "volt", x: 960, y: 460, zoneIndex: 2, done: false },
+  { id: "t4", type: "leak", x: 740, y: 1140, zoneIndex: 3, done: false },
+  { id: "t5", type: "wire", x: 1580, y: 740, zoneIndex: 4, done: false },
+  { id: "t6", type: "volt", x: 1740, y: 260, zoneIndex: 5, done: false },
+  { id: "t7", type: "code", x: 1460, y: 1160, zoneIndex: 6, done: false }
+];
 
+const EXIT_ZONE = { x: 1840, y: 1240, r: 46 };
 const WIRE_COLORS = [
   { id: "red", label: "Kırmızı", hex: "#ff4d4d" },
   { id: "blue", label: "Mavi", hex: "#4da6ff" },
@@ -142,7 +246,11 @@ const WIRE_COLORS = [
 
 let myId = null, roomCode = null, players = {}, tasks = [], activeTask = null, typedCode = "";
 let selectedWire = null, connectedWires = new Set(), rightOrder = [];
-let camera = { x: 0, y: 0 }, aim = 0, playing = false;
+let keyPuzzle = null, keyLockUntil = 0, keyLockTimer = null;
+let voltState = null, voltRaf = null;
+let leakState = null, leakRaf = null;
+let camera = { x: 0, y: 0 }, aim = 0, playing = false, inMeeting = false, hasVoted = false;
+let votes = {};
 const keys = {};
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -174,39 +282,179 @@ socket.on("lobbyUpdate", (data) => {
     data.hostId === myId ? "inline-block" : "none";
 });
 
+function normalizeTasks(serverTasks) {
+  const base = Array.isArray(serverTasks) && serverTasks.length ? serverTasks : FALLBACK_TASKS;
+  const taskTypes = ["wire", "key", "volt", "leak", "wire", "volt", "code"];
+  return base.map((t, i) => ({
+    ...t,
+    type: t.type || taskTypes[i % taskTypes.length]
+  }));
+}
+
 socket.on("matchStarted", (data) => {
   players = {};
   data.players.forEach((p) => { players[p.id] = p; });
-  tasks = data.tasks;
+  tasks = normalizeTasks(data.tasks);
   playing = true;
+  inMeeting = false;
+  hasVoted = false;
+  votes = {};
   document.getElementById("lobbyScreen").style.display = "none";
   document.getElementById("gameScreen").style.display = "block";
+  showRoleBanner();
   updateHud(data.timeLeft);
   requestAnimationFrame(loop);
 });
 
+function showRoleBanner() {
+  const me = players[myId];
+  const banner = document.getElementById("roleBanner");
+  const title = document.getElementById("roleBannerTitle");
+  const sub = document.getElementById("roleBannerSub");
+  if (!me) return;
+
+  banner.className = "role-banner " + (me.role === "zombie" ? "impostor" : "survivor");
+  if (me.role === "zombie") {
+    title.textContent = "SEN İMPOSTORSUN!";
+    sub.textContent = "Sadece sen biliyorsun. Kimseye çaktırma, insanları avla ve toplantıda yakalanma!";
+  } else {
+    title.textContent = "SEN İNSANSIN!";
+    sub.textContent = "7 odadaki görevleri tamamla, ışıkları aç; şüphelenince ortadaki butona bas!";
+  }
+  banner.style.display = "block";
+  setTimeout(() => { banner.style.display = "none"; }, 3800);
+}
+
 socket.on("playerMoved", ({ id, x, y, aim: a }) => {
   if (players[id]) { players[id].x = x; players[id].y = y; players[id].aim = a; }
 });
-socket.on("taskUpdated", (serverTasks) => { tasks = serverTasks; updateHud(); });
+socket.on("taskUpdated", (serverTasks) => {
+  tasks = normalizeTasks(serverTasks);
+  updateHud();
+});
 socket.on("timeUpdate", (t) => updateHud(t));
+
+socket.on("emergencyMeeting", ({ callerName } = {}) => {
+  startMeetingUI(callerName);
+});
+
+socket.on("voteUpdate", (serverVotes) => {
+  votes = serverVotes || {};
+  renderVoteList();
+});
+
+socket.on("playerEjected", ({ ejectedId, ejectedName, message } = {}) => {
+  if (ejectedId && players[ejectedId]) {
+    players[ejectedId].alive = false;
+    if (ejectedId === myId) {
+      document.getElementById("hudStatus").textContent = "Durum: Oylamayla Elendin";
+    }
+  }
+  endMeetingUI(message || (ejectedName ? `${ejectedName} oylamayla elendi.` : "Kimse elenmedi."));
+});
+
 socket.on("playerKilled", ({ victimId }) => {
   if (players[victimId]) players[victimId].alive = false;
   if (victimId === myId) document.getElementById("hudStatus").textContent = "Durum: Avlandın (İzleyici)";
 });
+
 socket.on("matchEnded", ({ reason }) => {
   playing = false;
   alert(reason);
   location.reload();
 });
 
+function startMeetingUI(callerName) {
+  inMeeting = true;
+  hasVoted = false;
+  votes = {};
+  closeTask();
+
+  const flash = document.getElementById("meetingFlash");
+  document.getElementById("meetingCallerText").textContent =
+    callerName ? `${callerName} acil çağrı butonuna bastı!` : "Acil çağrı butonu basıldı!";
+  flash.style.display = "flex";
+
+  setTimeout(() => {
+    flash.style.display = "none";
+    if (!inMeeting) return;
+    document.getElementById("voteStatus").textContent = "Oyunu seç.";
+    document.getElementById("btnSkipVote").disabled = false;
+    renderVoteList();
+    document.getElementById("voteModal").style.display = "flex";
+  }, 2000);
+}
+
+function endMeetingUI(summaryText) {
+  inMeeting = false;
+  document.getElementById("meetingFlash").style.display = "none";
+  document.getElementById("voteModal").style.display = "none";
+  if (summaryText) {
+    const banner = document.getElementById("roleBanner");
+    banner.className = "role-banner survivor";
+    document.getElementById("roleBannerTitle").textContent = "TOPLANTI SONUCU";
+    document.getElementById("roleBannerSub").textContent = summaryText;
+    banner.style.display = "block";
+    setTimeout(() => { banner.style.display = "none"; }, 3500);
+  }
+}
+
+function renderVoteList() {
+  const listEl = document.getElementById("voteList");
+  const me = players[myId];
+  const canVote = Boolean(me && me.alive && !hasVoted);
+  listEl.innerHTML = "";
+
+  Object.values(players).forEach((p) => {
+    if (!p.alive) return;
+    const count = Object.values(votes).filter((v) => v === p.id).length;
+    const row = document.createElement("div");
+    row.className = "vote-item";
+
+    const info = document.createElement("div");
+    info.innerHTML = `<strong>${p.name}</strong> ${p.id === myId ? "<span style='color:#b8f26b;font-size:12px'>(SEN)</span>" : ""}`;
+
+    const right = document.createElement("div");
+    right.style.display = "flex";
+    right.style.alignItems = "center";
+    right.style.gap = "8px";
+
+    const badge = document.createElement("span");
+    badge.className = "vote-count";
+    badge.textContent = `${count} oy`;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn-danger";
+    btn.textContent = "Oy Ver";
+    btn.disabled = !canVote;
+    btn.onclick = () => castVote(p.id);
+
+    right.appendChild(badge);
+    right.appendChild(btn);
+    row.appendChild(info);
+    row.appendChild(right);
+    listEl.appendChild(row);
+  });
+
+  document.getElementById("btnSkipVote").disabled = !canVote;
+}
+
+function castVote(targetId) {
+  const me = players[myId];
+  if (!me || !me.alive || hasVoted || !inMeeting) return;
+  hasVoted = true;
+  votes[myId] = targetId;
+  document.getElementById("voteStatus").textContent =
+    targetId === "SKIP" ? "Pas geçtin, diğer oylar bekleniyor..." : "Oyun verildi, diğer oylar bekleniyor...";
+  renderVoteList();
+  socket.emit("votePlayer", { targetId });
+}
+
 function getZoneForTask(task, idx) {
   if (!ROOM_ZONES.length) return null;
-  if (typeof task.zoneIndex === "number" && ROOM_ZONES[task.zoneIndex]) {
-    return ROOM_ZONES[task.zoneIndex];
-  }
-  let best = ROOM_ZONES[idx % ROOM_ZONES.length];
-  let bestDist = Infinity;
+  if (typeof task.zoneIndex === "number" && ROOM_ZONES[task.zoneIndex]) return ROOM_ZONES[task.zoneIndex];
+  let best = ROOM_ZONES[idx % ROOM_ZONES.length], bestDist = Infinity;
   ROOM_ZONES.forEach((z) => {
     const d = Math.hypot(task.x - z.x, task.y - z.y);
     if (d < bestDist) { bestDist = d; best = z; }
@@ -216,8 +464,11 @@ function getZoneForTask(task, idx) {
 
 function updateHud(timeLeft) {
   const me = players[myId];
+  const roleEl = document.getElementById("hudRole");
   if (me) {
-    document.getElementById("hudRole").textContent = "ROL: " + (me.role === "zombie" ? "ZOMBİ" : "İNSAN");
+    const isZ = me.role === "zombie";
+    roleEl.textContent = "ROL: " + (isZ ? "İMPOSTOR" : "İNSAN");
+    roleEl.className = "badge " + (isZ ? "impostor" : "survivor");
   }
   const done = tasks.filter((t) => t.done).length;
   document.getElementById("hudTasks").textContent = `Işıklar: ${done}/${tasks.length}${done === tasks.length && tasks.length > 0 ? " • ÇIKIŞA!" : ""}`;
@@ -230,7 +481,7 @@ function updateHud(timeLeft) {
 
 window.addEventListener("keydown", (e) => {
   keys[e.code] = true;
-  if (e.code === "Space" && !e.repeat && playing) action();
+  if (e.code === "Space" && !e.repeat && playing && !inMeeting) action();
 });
 window.addEventListener("keyup", (e) => { keys[e.code] = false; });
 
@@ -275,7 +526,7 @@ function renderWireBoard() {
     btn.innerHTML = `<span class="wire-dot" style="background:${w.hex}"></span><span>${w.label}</span><span>${isConn ? "✓" : "→"}</span>`;
     btn.onclick = () => {
       selectedWire = w.id;
-      document.getElementById("wireStatus").textContent = `${w.label} kablo seçildi — sağdan ${w.label} sokete tıkla.`;
+      document.getElementById("wireStatus").textContent = `${w.label} seçildi — sağdan aynı rengi seç.`;
       renderWireBoard();
     };
     leftEl.appendChild(btn);
@@ -296,14 +547,14 @@ function renderWireBoard() {
       if (selectedWire === s.id) {
         connectedWires.add(s.id);
         selectedWire = null;
-        document.getElementById("wireStatus").textContent = `${s.label} kablo bağlandı! (${connectedWires.size}/${WIRE_COLORS.length})`;
+        document.getElementById("wireStatus").textContent = `${s.label} bağlandı! (${connectedWires.size}/${WIRE_COLORS.length})`;
         renderWireBoard();
         if (connectedWires.size === WIRE_COLORS.length) {
-          setTimeout(() => finishTask(), 220);
+          setTimeout(() => finishTask(), 200);
         }
       } else {
         selectedWire = null;
-        document.getElementById("wireStatus").textContent = "Yanlış soket! Kıvılcım çıktı, tekrar dene.";
+        document.getElementById("wireStatus").textContent = "Yanlış soket! Tekrar dene.";
         renderWireBoard();
       }
     };
@@ -311,47 +562,309 @@ function renderWireBoard() {
   });
 }
 
+function initKeyPuzzle() {
+  clearInterval(keyLockTimer);
+  keyLockUntil = 0;
+
+  const correctIndex = Math.floor(Math.random() * 5);
+  const lockY = 95;
+  const lockX = 305;
+  const lineColors = ["#ff6b6b", "#4da6ff", "#ffd166", "#5cdb95", "#c77dff"];
+
+  const paths = Array.from({ length: 5 }, (_, idx) => {
+    const startX = 56;
+    const startY = 24 + idx * 35;
+    const mid1X = 135;
+    const mid1Y = 24 + ((idx + (idx % 2 === 0 ? 1 : -1) + 5) % 5) * 35;
+    const mid2X = 218;
+    const mid2Y = idx === correctIndex ? lockY : 24 + ((idx + 2) % 5) * 35;
+
+    if (idx === correctIndex) {
+      return [
+        { x: startX, y: startY },
+        { x: mid1X, y: mid1Y },
+        { x: mid2X, y: mid2Y },
+        { x: lockX, y: lockY }
+      ];
+    }
+    return [
+      { x: startX, y: startY },
+      { x: mid1X, y: mid1Y },
+      { x: mid2X, y: mid2Y },
+      { x: 258, y: lockY + ((idx - 2) * 14) }
+    ];
+  });
+
+  keyPuzzle = { correctIndex, paths, lineColors, triedWrong: new Set() };
+  document.getElementById("keyStatus").style.color = "#ffd166";
+  document.getElementById("keyStatus").textContent = "Kilide giden hattı takip et ve doğru anahtarı seç.";
+  renderKeyPuzzle();
+}
+
+function renderKeyPuzzle() {
+  if (!keyPuzzle) return;
+  const kCanvas = document.getElementById("keyCanvas");
+  const kctx = kCanvas.getContext("2d");
+  kctx.clearRect(0, 0, kCanvas.width, kCanvas.height);
+
+  keyPuzzle.paths.forEach((pts, idx) => {
+    const isWrong = keyPuzzle.triedWrong.has(idx);
+    kctx.beginPath();
+    kctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) {
+      kctx.lineTo(pts[i].x, pts[i].y);
+    }
+    kctx.strokeStyle = isWrong ? "rgba(255, 77, 77, 0.35)" : keyPuzzle.lineColors[idx];
+    kctx.lineWidth = isWrong ? 2 : 3;
+    kctx.stroke();
+
+    kctx.beginPath();
+    kctx.arc(pts[0].x, pts[0].y, 9, 0, Math.PI * 2);
+    kctx.fillStyle = isWrong ? "#4a1c22" : keyPuzzle.lineColors[idx];
+    kctx.fill();
+    kctx.fillStyle = "#070d13";
+    kctx.font = "bold 11px Arial";
+    kctx.textAlign = "center";
+    kctx.textBaseline = "middle";
+    kctx.fillText(String(idx + 1), pts[0].x, pts[0].y + 0.5);
+  });
+
+  kctx.fillStyle = "#ffd166";
+  kctx.fillRect(292, 84, 26, 22);
+  kctx.beginPath();
+  kctx.arc(305, 84, 9, Math.PI, 0);
+  kctx.strokeStyle = "#ffd166";
+  kctx.lineWidth = 3;
+  kctx.stroke();
+  kctx.fillStyle = "#070d13";
+  kctx.font = "bold 9px Arial";
+  kctx.textAlign = "center";
+  kctx.fillText("KİLİT", 305, 96);
+
+  const btnWrap = document.getElementById("keyButtons");
+  btnWrap.innerHTML = "";
+  const now = Date.now();
+  const locked = now < keyLockUntil;
+  const secLeft = Math.ceil((keyLockUntil - now) / 1000);
+
+  for (let i = 0; i < 5; i++) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "key-pick-btn";
+    btn.textContent = `A-${i + 1}`;
+    btn.disabled = locked || keyPuzzle.triedWrong.has(i);
+    btn.onclick = () => pickKey(i);
+    btnWrap.appendChild(btn);
+  }
+
+  if (locked) {
+    document.getElementById("keyStatus").style.color = "#ff6b6b";
+    document.getElementById("keyStatus").textContent = `Yanlış anahtar! ${secLeft} saniye boyunca deneyemezsin...`;
+  }
+}
+
+function pickKey(index) {
+  if (!keyPuzzle || Date.now() < keyLockUntil) return;
+  if (index === keyPuzzle.correctIndex) {
+    document.getElementById("keyStatus").style.color = "#5cdb95";
+    document.getElementById("keyStatus").textContent = "Doğru anahtar! Kilit açıldı!";
+    setTimeout(() => finishTask(), 220);
+  } else {
+    keyPuzzle.triedWrong.add(index);
+    keyLockUntil = Date.now() + 3000;
+    renderKeyPuzzle();
+
+    clearInterval(keyLockTimer);
+    keyLockTimer = setInterval(() => {
+      if (Date.now() >= keyLockUntil) {
+        clearInterval(keyLockTimer);
+        keyLockUntil = 0;
+        document.getElementById("keyStatus").style.color = "#ffd166";
+        document.getElementById("keyStatus").textContent = "Süre doldu! Hattı dikkatle takip edip tekrar dene.";
+        renderKeyPuzzle();
+      } else {
+        renderKeyPuzzle();
+      }
+    }, 200);
+  }
+}
+
+// VOLTAJ DENGELEME GÖREVİ
+function initVoltGame() {
+  cancelAnimationFrame(voltRaf);
+  voltState = { pos: 0.05, dir: 1, speed: 0.015, hits: 0, targetHits: 3 };
+  document.getElementById("voltStatus").style.color = "#ffd166";
+  document.getElementById("voltStatus").textContent = "İlerleme: 0 / 3";
+
+  function stepVolt() {
+    if (!voltState || !activeTask || activeTask.type !== "volt") return;
+    voltState.pos += voltState.dir * voltState.speed;
+    if (voltState.pos >= 0.96) { voltState.pos = 0.96; voltState.dir = -1; }
+    else if (voltState.pos <= 0.02) { voltState.pos = 0.02; voltState.dir = 1; }
+
+    const needle = document.getElementById("voltNeedle");
+    if (needle) needle.style.left = `${voltState.pos * 96}%`;
+    voltRaf = requestAnimationFrame(stepVolt);
+  }
+  voltRaf = requestAnimationFrame(stepVolt);
+}
+
+function lockVoltage() {
+  if (!voltState) return;
+  if (voltState.pos >= 0.37 && voltState.pos <= 0.61) {
+    voltState.hits += 1;
+    voltState.speed += 0.004;
+    document.getElementById("voltStatus").style.color = "#5cdb95";
+    document.getElementById("voltStatus").textContent = `İlerleme: ${voltState.hits} / ${voltState.targetHits}`;
+    if (voltState.hits >= voltState.targetHits) {
+      setTimeout(() => finishTask(), 200);
+    }
+  } else {
+    voltState.hits = 0;
+    document.getElementById("voltStatus").style.color = "#ff6b6b";
+    document.getElementById("voltStatus").textContent = "Bölge kaçtı! İlerleme sıfırlandı: 0 / 3";
+  }
+}
+
+// SIZINTI TEMİZLEME GÖREVİ
+function initLeakGame() {
+  cancelAnimationFrame(leakRaf);
+  const lCanvas = document.getElementById("leakCanvas");
+  const spots = Array.from({ length: 5 }, (_, i) => ({
+    id: i,
+    x: 45 + ((i * 67) % 270),
+    y: 35 + ((i * 49) % 120),
+    vx: (i % 2 === 0 ? 1 : -1) * (1.1 + i * 0.2),
+    vy: (i % 3 === 0 ? -1 : 1) * 0.9,
+    r: 16,
+    cleaned: false
+  }));
+  leakState = { spots, total: spots.length };
+  document.getElementById("leakStatus").style.color = "#ffd166";
+  document.getElementById("leakStatus").textContent = `Temizlenen: 0 / ${leakState.total}`;
+
+  lCanvas.onclick = (e) => {
+    if (!leakState) return;
+    const rect = lCanvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (lCanvas.width / rect.width);
+    const my = (e.clientY - rect.top) * (lCanvas.height / rect.height);
+
+    leakState.spots.forEach((s) => {
+      if (!s.cleaned && Math.hypot(mx - s.x, my - s.y) <= s.r + 8) {
+        s.cleaned = true;
+      }
+    });
+
+    const cleanedCount = leakState.spots.filter((s) => s.cleaned).length;
+    document.getElementById("leakStatus").textContent = `Temizlenen: ${cleanedCount} / ${leakState.total}`;
+    if (cleanedCount === leakState.total) {
+      setTimeout(() => finishTask(), 200);
+    }
+  };
+
+  function stepLeak() {
+    if (!leakState || !activeTask || activeTask.type !== "leak") return;
+    const lctx = lCanvas.getContext("2d");
+    lctx.clearRect(0, 0, lCanvas.width, lCanvas.height);
+
+    leakState.spots.forEach((s) => {
+      if (s.cleaned) return;
+      s.x += s.vx;
+      s.y += s.vy;
+      if (s.x < s.r + 6 || s.x > lCanvas.width - s.r - 6) s.vx *= -1;
+      if (s.y < s.r + 6 || s.y > lCanvas.height - s.r - 6) s.vy *= -1;
+
+      lctx.beginPath();
+      lctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      lctx.fillStyle = "rgba(255, 77, 77, 0.85)";
+      lctx.fill();
+      lctx.strokeStyle = "#ffd166";
+      lctx.lineWidth = 2;
+      lctx.stroke();
+
+      lctx.fillStyle = "#fff";
+      lctx.font = "bold 10px Arial";
+      lctx.textAlign = "center";
+      lctx.textBaseline = "middle";
+      lctx.fillText("☣", s.x, s.y + 0.5);
+    });
+
+    leakRaf = requestAnimationFrame(stepLeak);
+  }
+  leakRaf = requestAnimationFrame(stepLeak);
+}
+
 function action() {
   const me = players[myId];
-  if (!me || !me.alive || activeTask) return;
+  if (!me || !me.alive || activeTask || inMeeting) return;
+
+  if (Math.hypot(me.x - EMERGENCY_BUTTON.x, me.y - EMERGENCY_BUTTON.y) < EMERGENCY_BUTTON.r + 24) {
+    socket.emit("emergencyMeeting");
+    return;
+  }
+
   if (me.role === "zombie") {
     Object.values(players).forEach((other) => {
       if (other.id !== myId && other.alive && other.role === "survivor") {
-        if (Math.hypot(me.x - other.x, me.y - other.y) < 42) {
+        if (Math.hypot(me.x - other.x, me.y - other.y) < 46) {
           socket.emit("killPlayer", other.id);
         }
       }
     });
   } else {
     tasks.forEach((t) => {
-      if (!t.done && Math.hypot(me.x - t.x, me.y - t.y) < 42) {
+      if (!t.done && Math.hypot(me.x - t.x, me.y - t.y) < 48) {
         activeTask = t;
         typedCode = "";
         document.getElementById("codeDisp").textContent = "____";
         document.getElementById("taskModal").style.display = "flex";
+
         const isCode = t.type === "code";
-        document.getElementById("wireBox").style.display = isCode ? "none" : "block";
+        const isKey = t.type === "key";
+        const isVolt = t.type === "volt";
+        const isLeak = t.type === "leak";
+
+        document.getElementById("wireBox").style.display = (!isCode && !isKey && !isVolt && !isLeak) ? "block" : "none";
         document.getElementById("codeBox").style.display = isCode ? "block" : "none";
-        if (!isCode) initWireGame();
+        document.getElementById("keyBox").style.display = isKey ? "block" : "none";
+        document.getElementById("voltBox").style.display = isVolt ? "block" : "none";
+        document.getElementById("leakBox").style.display = isLeak ? "block" : "none";
+
+        if (isKey) initKeyPuzzle();
+        else if (isVolt) initVoltGame();
+        else if (isLeak) initLeakGame();
+        else if (!isCode) initWireGame();
       }
     });
   }
 }
 
 function closeTask() {
+  clearInterval(keyLockTimer);
+  cancelAnimationFrame(voltRaf);
+  cancelAnimationFrame(leakRaf);
+  keyLockUntil = 0;
   activeTask = null;
   selectedWire = null;
+  keyPuzzle = null;
+  voltState = null;
+  leakState = null;
   document.getElementById("taskModal").style.display = "none";
 }
+
 function finishTask() {
   if (activeTask) {
     socket.emit("completeTask", activeTask.id);
     closeTask();
   }
 }
+
 function keyPad(k) {
   if (k === "C") typedCode = "";
-  else if (k === "OK") { if (typedCode === "1903") finishTask(); else typedCode = ""; }
+  else if (k === "OK") {
+    if (typedCode === "1903") finishTask();
+    else typedCode = "";
+  }
   else if (typedCode.length < 4) typedCode += k;
   document.getElementById("codeDisp").textContent = typedCode.padEnd(4, "_");
 }
@@ -359,7 +872,7 @@ function keyPad(k) {
 function loop() {
   if (!playing) return;
   const me = players[myId];
-  if (me && me.alive && !activeTask) {
+  if (me && me.alive && !activeTask && !inMeeting) {
     let dx = 0, dy = 0;
     if (keys.KeyW || keys.ArrowUp) dy -= 1;
     if (keys.KeyS || keys.ArrowDown) dy += 1;
@@ -368,7 +881,7 @@ function loop() {
     if (dx && dy) { dx *= 0.7071; dy *= 0.7071; }
     if (dx || dy) aim = Math.atan2(dy, dx);
 
-    const speed = 3.5;
+    const speed = 3.6;
     const nx = me.x + dx * speed;
     const ny = me.y + dy * speed;
     if (canMove(nx, me.y, 14)) me.x = nx;
@@ -385,14 +898,12 @@ function loop() {
     }
   }
 
-  // Harita Çizimi
   ctx.save();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.translate(-camera.x, -camera.y);
   ctx.fillStyle = "#13202a";
   ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-  // Oda etiketleri ve yanan oda ışığı zemini
   const litZones = [];
   tasks.forEach((t, idx) => {
     const z = getZoneForTask(t, idx);
@@ -416,7 +927,22 @@ function loop() {
     ctx.fillText(`${z.name} ${isLit ? "[IŞIK AÇIK]" : "[KARANLIK]"}`, z.x, z.y - z.r + 22);
   });
 
-  // Çıkış kapısı
+  ctx.beginPath();
+  ctx.arc(EMERGENCY_BUTTON.x, EMERGENCY_BUTTON.y, EMERGENCY_BUTTON.r + 8, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255, 84, 84, 0.16)";
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(EMERGENCY_BUTTON.x, EMERGENCY_BUTTON.y, EMERGENCY_BUTTON.r, 0, Math.PI * 2);
+  ctx.fillStyle = "#ff4d4d";
+  ctx.fill();
+  ctx.strokeStyle = "#ffd6d6";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 11px Arial";
+  ctx.textAlign = "center";
+  ctx.fillText("ACİL ÇAĞRI", EMERGENCY_BUTTON.x, EMERGENCY_BUTTON.y - EMERGENCY_BUTTON.r - 12);
+
   const allDone = tasks.length > 0 && tasks.every((t) => t.done);
   ctx.beginPath();
   ctx.arc(EXIT_ZONE.x, EXIT_ZONE.y, EXIT_ZONE.r, 0, Math.PI * 2);
@@ -426,11 +952,9 @@ function loop() {
   ctx.lineWidth = 3;
   ctx.stroke();
 
-  // Duvarlar
   ctx.fillStyle = "#355064";
   WALLS.forEach((w) => ctx.fillRect(w.x, w.y, w.w, w.h));
 
-  // Görev noktaları
   tasks.forEach((t) => {
     ctx.beginPath();
     ctx.arc(t.x, t.y, 15, 0, Math.PI * 2);
@@ -441,12 +965,11 @@ function loop() {
     ctx.stroke();
   });
 
-  // Oyuncular
   Object.values(players).forEach((p) => {
     if (!p.alive) return;
     ctx.beginPath();
     ctx.arc(p.x, p.y, 14, 0, Math.PI * 2);
-    ctx.fillStyle = p.role === "zombie" ? "#ff4d4d" : "#b8f26b";
+    ctx.fillStyle = (p.id === myId && p.role === "zombie") ? "#ff4d4d" : "#b8f26b";
     ctx.fill();
     ctx.fillStyle = "#fff";
     ctx.font = "11px Arial";
@@ -455,7 +978,6 @@ function loop() {
   });
   ctx.restore();
 
-  // Karanlık Katman + Fener + Tamamlanan Görevlerin Oda Işıkları
   if (me) {
     const px = me.x - camera.x, py = me.y - camera.y;
     const dark = document.createElement("canvas");
@@ -465,7 +987,6 @@ function loop() {
     dctx.fillRect(0, 0, canvas.width, canvas.height);
     dctx.globalCompositeOperation = "destination-out";
 
-    // Oyuncu çevresi ve fener ışını
     const aura = dctx.createRadialGradient(px, py, 20, px, py, 130);
     aura.addColorStop(0, "rgba(0,0,0,1)"); aura.addColorStop(1, "rgba(0,0,0,0)");
     dctx.fillStyle = aura; dctx.beginPath(); dctx.arc(px, py, 130, 0, Math.PI * 2); dctx.fill();
@@ -475,7 +996,6 @@ function loop() {
     dctx.fillStyle = beam; dctx.beginPath();
     dctx.moveTo(px, py); dctx.arc(px, py, 290, aim - 0.44, aim + 0.44); dctx.closePath(); dctx.fill();
 
-    // Bağlanan kablolarla aydınlanan odalar
     litZones.forEach((z) => {
       const zx = z.x - camera.x;
       const zy = z.y - camera.y;
