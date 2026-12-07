@@ -132,7 +132,7 @@ canvas{display:block;width:100%;height:auto;background:#0b1117;border:2px solid 
       </div>
 
       <canvas id="gameCanvas" width="860" height="540"></canvas>
-      <button type="button" class="emergency-fab" id="btnEmergencyFab" onclick="triggerEmergencyMeeting()" disabled>🚨 ACİL ÇAĞRI (ORTAYA YAKLAŞ)</button>
+      <button type="button" class="emergency-fab" id="btnEmergencyFab" onclick="onEmergencyFabClick()" disabled>🚨 ACİL ÇAĞRI BAS! [SPACE]</button>
 
       <div class="modal" id="voteModal">
         <div class="vote-box">
@@ -146,7 +146,7 @@ canvas{display:block;width:100%;height:auto;background:#0b1117;border:2px solid 
           </div>
           <div class="vote-list" id="voteList"></div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-            <span id="voteStatus" style="font-size:12px;color:#ffd166">Oyunu seç.</span>
+            <span id="voteStatus" style="font-size:12px;color:#ffd166">30 saniye içinde oyunu seç.</span>
             <button class="btn-sec" id="btnSkipVote" onclick="castVote('SKIP')">Pas Geç</button>
           </div>
         </div>
@@ -211,7 +211,7 @@ canvas{display:block;width:100%;height:auto;background:#0b1117;border:2px solid 
         </div>
       </div>
     </div>
-    <p style="font-size:12px;color:#8fa2b5;text-align:center">WASD / Yön Tuşları: Hareket • Fare: Fener • SPACE / Tıklama / Buton: Ortada Acil Çağrı (Herkes) • Görev Yap (İnsan) • Avla (İmpostor)</p>
+    <p style="font-size:12px;color:#8fa2b5;text-align:center">WASD / Yön Tuşları: Hareket • Fare: Fener • SPACE veya Buton: Ortada Acil Çağrı (Herkes) • Görev Yap (İnsan) • Avla (İmpostor)</p>
   </section>
 </div>
 
@@ -229,7 +229,7 @@ const WALLS = [
   {x:1480,y:220,w:26,h:220},{x:520,y:540,w:26,h:240}
 ];
 
-const EMERGENCY_BUTTON = { x: WORLD_W / 2, y: WORLD_H / 2, r: 30, range: 110 };
+const EMERGENCY_BUTTON = { x: WORLD_W / 2, y: WORLD_H / 2, r: 30, range: 120 };
 const VOTE_SECONDS = 30;
 
 const ROOM_ZONES = [
@@ -373,11 +373,11 @@ function showRoleBanner() {
   if (me.role === "zombie") {
     title.textContent = "SEN İMPOSTORSUN!";
     sub.textContent = fellowImpostors.length > 0
-      ? `Diğer impostor(lar): ${fellowImpostors.join(", ")}. Herkes acil çağrıya basabilir!`
-      : "İnsanları avla ve toplantıda yakalanma. Herkes acil çağrıya basabilir!";
+      ? `Diğer impostor(lar): ${fellowImpostors.join(", ")}. Ortada SPACE ile acil çağrı açabilirsin!`
+      : "İnsanları avla ve toplantıda yakalanma. Ortada SPACE ile acil çağrı açabilirsin!";
   } else {
     title.textContent = "SEN İNSANSIN!";
-    sub.textContent = "7 odadaki görevleri tamamla; şüphelenince herkes ortadaki butona basabilir!";
+    sub.textContent = "7 odadaki görevleri tamamla; ortada SPACE ile acil çağrı açıp 30 sn oy kullan!";
   }
   banner.style.display = "block";
   setTimeout(() => { banner.style.display = "none"; }, 4200);
@@ -473,7 +473,13 @@ function syncEmergencyFab() {
   const me = players[myId];
   const canCall = Boolean(playing && !inMeeting && !activeTask && me && me.alive !== false && isNearEmergencyButton(me));
   fab.disabled = !canCall;
-  fab.textContent = canCall ? "🚨 ACİL ÇAĞRI BAS!" : "🚨 ACİL ÇAĞRI (ORTAYA YAKLAŞ)";
+  fab.textContent = canCall ? "🚨 ACİL ÇAĞRI BAS! [SPACE]" : "🚨 ACİL ÇAĞRI (ORTAYA YAKLAŞ)";
+}
+
+function onEmergencyFabClick() {
+  const fab = document.getElementById("btnEmergencyFab");
+  if (fab) fab.blur();
+  triggerEmergencyMeeting();
 }
 
 function triggerEmergencyMeeting() {
@@ -498,7 +504,7 @@ function openMeetingImmediately(callerName) {
 
   if (!hasVoted) {
     document.getElementById("voteStatus").textContent = isAlive
-      ? "Oyunu seç! En çok oyu alan elenir."
+      ? "30 saniye içinde oyunu seç! En çok oyu alan elenir."
       : "Elendiğin için oylamayı izliyorsun.";
   } else {
     document.getElementById("voteStatus").textContent = "Oyun sunucuya kaydedildi, diğer oylar bekleniyor...";
@@ -616,10 +622,26 @@ function updateHud(timeLeft) {
 }
 
 window.addEventListener("keydown", (e) => {
+  const tag = document.activeElement ? document.activeElement.tagName : "";
+  if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+
+  if (e.code === "Space") {
+    e.preventDefault();
+    if (!e.repeat && playing && !inMeeting) {
+      action();
+    }
+    return;
+  }
   keys[e.code] = true;
-  if (e.code === "Space" && !e.repeat && playing && !inMeeting) action();
 });
-window.addEventListener("keyup", (e) => { keys[e.code] = false; });
+
+window.addEventListener("keyup", (e) => {
+  if (e.code === "Space") {
+    e.preventDefault();
+    return;
+  }
+  keys[e.code] = false;
+});
 
 canvas.addEventListener("mousemove", (e) => {
   const me = players[myId];
