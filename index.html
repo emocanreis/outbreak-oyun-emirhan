@@ -31,6 +31,9 @@ header{display:flex;justify-content:space-between;align-items:center;background:
 .canvas-wrap{position:relative;width:100%;max-width:860px;margin:0 auto}
 canvas{display:block;width:100%;height:auto;background:#0b1117;border:2px solid #243649;border-radius:12px}
 
+.emergency-fab{position:absolute;right:16px;bottom:16px;z-index:15;background:#ff4d4d;color:#fff;border:2px solid #ffd6d6;padding:10px 16px;border-radius:12px;font-weight:900;font-size:13px;cursor:pointer;box-shadow:0 8px 24px rgba(255,77,77,0.38)}
+.emergency-fab:disabled{opacity:0.35;cursor:not-allowed;box-shadow:none}
+
 .role-banner{position:absolute;top:18px;left:50%;transform:translateX(-50%);z-index:25;padding:14px 26px;border-radius:14px;text-align:center;display:none;pointer-events:none;box-shadow:0 12px 35px rgba(0,0,0,0.8);min-width:320px}
 .role-banner.impostor{background:rgba(48,10,16,0.95);border:2px solid #ff4d4d;color:#fff}
 .role-banner.survivor{background:rgba(14,38,22,0.95);border:2px solid #5cdb95;color:#fff}
@@ -129,6 +132,7 @@ canvas{display:block;width:100%;height:auto;background:#0b1117;border:2px solid 
       </div>
 
       <canvas id="gameCanvas" width="860" height="540"></canvas>
+      <button type="button" class="emergency-fab" id="btnEmergencyFab" onclick="triggerEmergencyMeeting()" disabled>🚨 ACİL ÇAĞRI (ORTAYA YAKLAŞ)</button>
 
       <div class="modal" id="voteModal">
         <div class="vote-box">
@@ -207,7 +211,7 @@ canvas{display:block;width:100%;height:auto;background:#0b1117;border:2px solid 
         </div>
       </div>
     </div>
-    <p style="font-size:12px;color:#8fa2b5;text-align:center">WASD / Yön Tuşları: Hareket • Fare: Fener • SPACE veya Tıklama: Ortada Acil Çağrı (Herkes) / Görev Yap (İnsan) / Avla (İmpostor)</p>
+    <p style="font-size:12px;color:#8fa2b5;text-align:center">WASD / Yön Tuşları: Hareket • Fare: Fener • SPACE / Tıklama / Buton: Ortada Acil Çağrı (Herkes) • Görev Yap (İnsan) • Avla (İmpostor)</p>
   </section>
 </div>
 
@@ -225,7 +229,7 @@ const WALLS = [
   {x:1480,y:220,w:26,h:220},{x:520,y:540,w:26,h:240}
 ];
 
-const EMERGENCY_BUTTON = { x: WORLD_W / 2, y: WORLD_H / 2, r: 24 };
+const EMERGENCY_BUTTON = { x: WORLD_W / 2, y: WORLD_H / 2, r: 30, range: 110 };
 const VOTE_SECONDS = 30;
 
 const ROOM_ZONES = [
@@ -350,6 +354,7 @@ socket.on("matchStarted", (data) => {
   document.getElementById("gameScreen").style.display = "block";
   showRoleBanner();
   updateHud(data.timeLeft);
+  syncEmergencyFab();
   requestAnimationFrame(loop);
 });
 
@@ -430,6 +435,7 @@ socket.on("playerEjected", ({ ejectedId, ejectedName, votes: finalVotes, players
 socket.on("playerKilled", ({ victimId }) => {
   if (players[victimId]) players[victimId].alive = false;
   if (victimId === myId) document.getElementById("hudStatus").textContent = "Durum: Avlandın (İzleyici)";
+  syncEmergencyFab();
 });
 
 socket.on("matchEnded", ({ reason }) => {
@@ -456,16 +462,32 @@ function applyVoteState(payload = {}) {
   }
 }
 
+function isNearEmergencyButton(player) {
+  if (!player) return false;
+  return Math.hypot(player.x - EMERGENCY_BUTTON.x, player.y - EMERGENCY_BUTTON.y) <= EMERGENCY_BUTTON.range;
+}
+
+function syncEmergencyFab() {
+  const fab = document.getElementById("btnEmergencyFab");
+  if (!fab) return;
+  const me = players[myId];
+  const canCall = Boolean(playing && !inMeeting && !activeTask && me && me.alive !== false && isNearEmergencyButton(me));
+  fab.disabled = !canCall;
+  fab.textContent = canCall ? "🚨 ACİL ÇAĞRI BAS!" : "🚨 ACİL ÇAĞRI (ORTAYA YAKLAŞ)";
+}
+
 function triggerEmergencyMeeting() {
-  if (inMeeting || !playing) return;
+  if (inMeeting || !playing || activeTask) return;
   const me = players[myId];
   if (!me || me.alive === false) return;
+  if (!isNearEmergencyButton(me)) return;
   socket.emit("emergencyMeeting");
 }
 
 function openMeetingImmediately(callerName) {
   inMeeting = true;
   closeTask();
+  syncEmergencyFab();
 
   const me = players[myId];
   const isAlive = Boolean(me && me.alive !== false);
@@ -493,6 +515,7 @@ function endMeetingUI(summaryText) {
   votes = {};
   meetingAlivePlayers = [];
   document.getElementById("voteModal").style.display = "none";
+  syncEmergencyFab();
   if (summaryText) {
     const banner = document.getElementById("roleBanner");
     banner.className = "role-banner survivor";
@@ -607,8 +630,24 @@ canvas.addEventListener("mousemove", (e) => {
   aim = Math.atan2(sy - (me.y - camera.y), sx - (me.x - camera.x));
 });
 
-canvas.addEventListener("click", () => {
-  if (playing && !inMeeting && !activeTask) action();
+canvas.addEventListener("click", (e) => {
+  if (!playing || inMeeting || activeTask) return;
+  const me = players[myId];
+  if (!me || me.alive === false) return;
+
+  const r = canvas.getBoundingClientRect();
+  const clickWorldX = (e.clientX - r.left) * (canvas.width / r.width) + camera.x;
+  const clickWorldY = (e.clientY - r.top) * (canvas.height / r.height) + camera.y;
+
+  if (
+    isNearEmergencyButton(me) &&
+    Math.hypot(clickWorldX - EMERGENCY_BUTTON.x, clickWorldY - EMERGENCY_BUTTON.y) <= EMERGENCY_BUTTON.r + 36
+  ) {
+    triggerEmergencyMeeting();
+    return;
+  }
+
+  action();
 });
 
 function canMove(nx, ny, rad) {
@@ -917,6 +956,7 @@ function openTaskModal(t) {
   typedCode = "";
   document.getElementById("codeDisp").textContent = "____";
   document.getElementById("taskModal").style.display = "flex";
+  syncEmergencyFab();
 
   const isCode = t.type === "code";
   const isKey = t.type === "key";
@@ -939,7 +979,7 @@ function action() {
   const me = players[myId];
   if (!me || me.alive === false || activeTask || inMeeting) return;
 
-  if (Math.hypot(me.x - EMERGENCY_BUTTON.x, me.y - EMERGENCY_BUTTON.y) < EMERGENCY_BUTTON.r + 36) {
+  if (isNearEmergencyButton(me)) {
     triggerEmergencyMeeting();
     return;
   }
@@ -969,6 +1009,7 @@ function closeTask() {
   voltState = null;
   leakState = null;
   document.getElementById("taskModal").style.display = "none";
+  syncEmergencyFab();
 }
 
 function finishTask() {
@@ -1019,6 +1060,8 @@ function loop() {
     }
   }
 
+  syncEmergencyFab();
+
   ctx.save();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.translate(-camera.x, -camera.y);
@@ -1053,8 +1096,16 @@ function loop() {
   });
 
   ctx.beginPath();
+  ctx.arc(EMERGENCY_BUTTON.x, EMERGENCY_BUTTON.y, EMERGENCY_BUTTON.range, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(255, 84, 84, 0.35)";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 6]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.beginPath();
   ctx.arc(EMERGENCY_BUTTON.x, EMERGENCY_BUTTON.y, EMERGENCY_BUTTON.r + 10, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(255, 84, 84, 0.22)";
+  ctx.fillStyle = "rgba(255, 84, 84, 0.24)";
   ctx.fill();
   ctx.beginPath();
   ctx.arc(EMERGENCY_BUTTON.x, EMERGENCY_BUTTON.y, EMERGENCY_BUTTON.r, 0, Math.PI * 2);
