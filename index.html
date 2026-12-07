@@ -37,7 +37,7 @@ canvas{display:block;width:100%;height:auto;background:#0b1117;border:2px solid 
 .role-banner.survivor .role-banner-title{color:#7ef2a6}
 .role-banner-sub{font-size:13px;color:#d6e4f0;margin-top:4px}
 
-.meeting-flash{position:absolute;inset:0;background:rgba(10,16,24,0.92);z-index:28;display:none;align-items:center;justify-content:center;flex-direction:column;border-radius:12px;text-align:center;padding:20px}
+.meeting-flash{position:absolute;inset:0;background:rgba(10,16,24,0.94);z-index:28;display:none;align-items:center;justify-content:center;flex-direction:column;border-radius:12px;text-align:center;padding:20px}
 .meeting-flash-title{font-size:clamp(26px,5vw,42px);font-weight:900;letter-spacing:3px;color:#ff5454;text-shadow:0 0 24px rgba(255,84,84,0.45)}
 .meeting-flash-sub{font-size:14px;color:#c7d8e8;margin-top:8px}
 
@@ -196,7 +196,7 @@ canvas{display:block;width:100%;height:auto;background:#0b1117;border:2px solid 
         </div>
       </div>
     </div>
-    <p style="font-size:12px;color:#8fa2b5;text-align:center">WASD / Yön Tuşları: Hareket • Fare: Fener • SPACE: Ortada Acil Çağrı / Görev Yap (İnsan) / Avla (İmpostor)</p>
+    <p style="font-size:12px;color:#8fa2b5;text-align:center">WASD / Yön Tuşları: Hareket • Fare: Fener • SPACE veya Tıklama: Ortada Acil Çağrı / Görev Yap (İnsan) / Avla (İmpostor)</p>
   </section>
 </div>
 
@@ -226,15 +226,32 @@ const ROOM_ZONES = [
   { name: "ODA 7: REAKTÖR", x: 1460, y: 1160, r: 215 }
 ];
 
-const FALLBACK_TASKS = [
-  { id: "t1", type: "wire", x: 170, y: 210, zoneIndex: 0, done: false },
-  { id: "t2", type: "key", x: 510, y: 390, zoneIndex: 1, done: false },
-  { id: "t3", type: "volt", x: 960, y: 460, zoneIndex: 2, done: false },
-  { id: "t4", type: "leak", x: 740, y: 1140, zoneIndex: 3, done: false },
-  { id: "t5", type: "wire", x: 1580, y: 740, zoneIndex: 4, done: false },
-  { id: "t6", type: "volt", x: 1740, y: 260, zoneIndex: 5, done: false },
-  { id: "t7", type: "code", x: 1460, y: 1160, zoneIndex: 6, done: false }
-];
+const TASK_CYCLE = ["wire", "key", "volt", "leak", "code", "key", "volt"];
+
+function buildSevenTasks(serverTasks) {
+  const existing = Array.isArray(serverTasks) ? serverTasks : [];
+  const shuffledTypes = [...TASK_CYCLE].sort(() => Math.random() - 0.5);
+
+  return ROOM_ZONES.map((zone, i) => {
+    const matched = existing[i] || existing.find((t) => Number(t.zoneIndex) === i);
+    return {
+      id: matched && matched.id ? matched.id : `t${i + 1}`,
+      type: shuffledTypes[i % shuffledTypes.length],
+      x: matched && typeof matched.x === "number" ? matched.x : zone.x,
+      y: matched && typeof matched.y === "number" ? matched.y : zone.y,
+      zoneIndex: i,
+      done: Boolean(matched && matched.done)
+    };
+  });
+}
+
+function mergeTaskCompletion(serverTasks) {
+  if (!Array.isArray(serverTasks)) return tasks;
+  return tasks.map((localTask, i) => {
+    const srv = serverTasks.find((t) => t.id === localTask.id) || serverTasks[i];
+    return srv ? { ...localTask, done: Boolean(srv.done) } : localTask;
+  });
+}
 
 const EXIT_ZONE = { x: 1840, y: 1240, r: 46 };
 const WIRE_COLORS = [
@@ -250,7 +267,7 @@ let keyPuzzle = null, keyLockUntil = 0, keyLockTimer = null;
 let voltState = null, voltRaf = null;
 let leakState = null, leakRaf = null;
 let camera = { x: 0, y: 0 }, aim = 0, playing = false, inMeeting = false, hasVoted = false;
-let votes = {};
+let meetingTimeout = null, votes = {};
 const keys = {};
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -282,19 +299,10 @@ socket.on("lobbyUpdate", (data) => {
     data.hostId === myId ? "inline-block" : "none";
 });
 
-function normalizeTasks(serverTasks) {
-  const base = Array.isArray(serverTasks) && serverTasks.length ? serverTasks : FALLBACK_TASKS;
-  const taskTypes = ["wire", "key", "volt", "leak", "wire", "volt", "code"];
-  return base.map((t, i) => ({
-    ...t,
-    type: t.type || taskTypes[i % taskTypes.length]
-  }));
-}
-
 socket.on("matchStarted", (data) => {
   players = {};
   data.players.forEach((p) => { players[p.id] = p; });
-  tasks = normalizeTasks(data.tasks);
+  tasks = buildSevenTasks(data.tasks);
   playing = true;
   inMeeting = false;
   hasVoted = false;
@@ -329,7 +337,7 @@ socket.on("playerMoved", ({ id, x, y, aim: a }) => {
   if (players[id]) { players[id].x = x; players[id].y = y; players[id].aim = a; }
 });
 socket.on("taskUpdated", (serverTasks) => {
-  tasks = normalizeTasks(serverTasks);
+  tasks = mergeTaskCompletion(serverTasks);
   updateHud();
 });
 socket.on("timeUpdate", (t) => updateHud(t));
@@ -364,18 +372,27 @@ socket.on("matchEnded", ({ reason }) => {
   location.reload();
 });
 
+function triggerEmergencyMeeting() {
+  if (inMeeting) return;
+  const me = players[myId];
+  socket.emit("emergencyMeeting");
+  startMeetingUI(me ? me.name : "Bir oyuncu");
+}
+
 function startMeetingUI(callerName) {
+  if (inMeeting) return;
   inMeeting = true;
   hasVoted = false;
   votes = {};
   closeTask();
+  clearTimeout(meetingTimeout);
 
   const flash = document.getElementById("meetingFlash");
   document.getElementById("meetingCallerText").textContent =
-    callerName ? `${callerName} acil çağrı butonuna bastı!` : "Acil çağrı butonu basıldı!";
+    callerName ? `${callerName} acil çağrı butonuna bastı! Oylama açılıyor...` : "Acil çağrı butonu basıldı! Oylama açılıyor...";
   flash.style.display = "flex";
 
-  setTimeout(() => {
+  meetingTimeout = setTimeout(() => {
     flash.style.display = "none";
     if (!inMeeting) return;
     document.getElementById("voteStatus").textContent = "Oyunu seç.";
@@ -385,7 +402,34 @@ function startMeetingUI(callerName) {
   }, 2000);
 }
 
+function resolveLocalVoteIfNeeded() {
+  const aliveList = Object.values(players).filter((p) => p.alive);
+  if (!aliveList.length || Object.keys(votes).length < aliveList.length) return;
+
+  const counts = {};
+  Object.values(votes).forEach((v) => {
+    if (v && v !== "SKIP") counts[v] = (counts[v] || 0) + 1;
+  });
+
+  let topId = null, maxVotes = 0, tie = false;
+  Object.entries(counts).forEach(([id, c]) => {
+    if (c > maxVotes) { maxVotes = c; topId = id; tie = false; }
+    else if (c === maxVotes) { tie = true; }
+  });
+
+  if (!tie && topId && players[topId]) {
+    players[topId].alive = false;
+    if (topId === myId) {
+      document.getElementById("hudStatus").textContent = "Durum: Oylamayla Elendin";
+    }
+    endMeetingUI(`${players[topId].name} en çok oyu alarak (${maxVotes} oy) elendi!`);
+  } else {
+    endMeetingUI("Oylar eşit çıktı veya pas geçildi; kimse elenmedi.");
+  }
+}
+
 function endMeetingUI(summaryText) {
+  clearTimeout(meetingTimeout);
   inMeeting = false;
   document.getElementById("meetingFlash").style.display = "none";
   document.getElementById("voteModal").style.display = "none";
@@ -449,6 +493,10 @@ function castVote(targetId) {
     targetId === "SKIP" ? "Pas geçtin, diğer oylar bekleniyor..." : "Oyun verildi, diğer oylar bekleniyor...";
   renderVoteList();
   socket.emit("votePlayer", { targetId });
+
+  setTimeout(() => {
+    if (inMeeting) resolveLocalVoteIfNeeded();
+  }, 900);
 }
 
 function getZoneForTask(task, idx) {
@@ -492,6 +540,10 @@ canvas.addEventListener("mousemove", (e) => {
   const sx = (e.clientX - r.left) * (canvas.width / r.width);
   const sy = (e.clientY - r.top) * (canvas.height / r.height);
   aim = Math.atan2(sy - (me.y - camera.y), sx - (me.x - camera.x));
+});
+
+canvas.addEventListener("click", () => {
+  if (playing && !inMeeting && !activeTask) action();
 });
 
 function canMove(nx, ny, rad) {
@@ -689,7 +741,6 @@ function pickKey(index) {
   }
 }
 
-// VOLTAJ DENGELEME GÖREVİ
 function initVoltGame() {
   cancelAnimationFrame(voltRaf);
   voltState = { pos: 0.05, dir: 1, speed: 0.015, hits: 0, targetHits: 3 };
@@ -726,7 +777,6 @@ function lockVoltage() {
   }
 }
 
-// SIZINTI TEMİZLEME GÖREVİ
 function initLeakGame() {
   cancelAnimationFrame(leakRaf);
   const lCanvas = document.getElementById("leakCanvas");
@@ -794,48 +844,49 @@ function initLeakGame() {
   leakRaf = requestAnimationFrame(stepLeak);
 }
 
+function openTaskModal(t) {
+  activeTask = t;
+  typedCode = "";
+  document.getElementById("codeDisp").textContent = "____";
+  document.getElementById("taskModal").style.display = "flex";
+
+  const isCode = t.type === "code";
+  const isKey = t.type === "key";
+  const isVolt = t.type === "volt";
+  const isLeak = t.type === "leak";
+
+  document.getElementById("wireBox").style.display = (!isCode && !isKey && !isVolt && !isLeak) ? "block" : "none";
+  document.getElementById("codeBox").style.display = isCode ? "block" : "none";
+  document.getElementById("keyBox").style.display = isKey ? "block" : "none";
+  document.getElementById("voltBox").style.display = isVolt ? "block" : "none";
+  document.getElementById("leakBox").style.display = isLeak ? "block" : "none";
+
+  if (isKey) initKeyPuzzle();
+  else if (isVolt) initVoltGame();
+  else if (isLeak) initLeakGame();
+  else if (!isCode) initWireGame();
+}
+
 function action() {
   const me = players[myId];
   if (!me || !me.alive || activeTask || inMeeting) return;
 
-  if (Math.hypot(me.x - EMERGENCY_BUTTON.x, me.y - EMERGENCY_BUTTON.y) < EMERGENCY_BUTTON.r + 24) {
-    socket.emit("emergencyMeeting");
+  if (Math.hypot(me.x - EMERGENCY_BUTTON.x, me.y - EMERGENCY_BUTTON.y) < EMERGENCY_BUTTON.r + 36) {
+    triggerEmergencyMeeting();
     return;
   }
 
   if (me.role === "zombie") {
     Object.values(players).forEach((other) => {
       if (other.id !== myId && other.alive && other.role === "survivor") {
-        if (Math.hypot(me.x - other.x, me.y - other.y) < 46) {
+        if (Math.hypot(me.x - other.x, me.y - other.y) < 48) {
           socket.emit("killPlayer", other.id);
         }
       }
     });
   } else {
-    tasks.forEach((t) => {
-      if (!t.done && Math.hypot(me.x - t.x, me.y - t.y) < 48) {
-        activeTask = t;
-        typedCode = "";
-        document.getElementById("codeDisp").textContent = "____";
-        document.getElementById("taskModal").style.display = "flex";
-
-        const isCode = t.type === "code";
-        const isKey = t.type === "key";
-        const isVolt = t.type === "volt";
-        const isLeak = t.type === "leak";
-
-        document.getElementById("wireBox").style.display = (!isCode && !isKey && !isVolt && !isLeak) ? "block" : "none";
-        document.getElementById("codeBox").style.display = isCode ? "block" : "none";
-        document.getElementById("keyBox").style.display = isKey ? "block" : "none";
-        document.getElementById("voltBox").style.display = isVolt ? "block" : "none";
-        document.getElementById("leakBox").style.display = isLeak ? "block" : "none";
-
-        if (isKey) initKeyPuzzle();
-        else if (isVolt) initVoltGame();
-        else if (isLeak) initLeakGame();
-        else if (!isCode) initWireGame();
-      }
-    });
+    const nearTask = tasks.find((t) => !t.done && Math.hypot(me.x - t.x, me.y - t.y) < 56);
+    if (nearTask) openTaskModal(nearTask);
   }
 }
 
@@ -853,10 +904,12 @@ function closeTask() {
 }
 
 function finishTask() {
-  if (activeTask) {
-    socket.emit("completeTask", activeTask.id);
-    closeTask();
-  }
+  if (!activeTask) return;
+  const completedId = activeTask.id;
+  tasks = tasks.map((t) => (t.id === completedId ? { ...t, done: true } : t));
+  updateHud();
+  socket.emit("completeTask", completedId);
+  closeTask();
 }
 
 function keyPad(k) {
