@@ -295,16 +295,17 @@ socket.on("connect", () => { myId = socket.id; });
 socket.on("errorMsg", (m) => alert(m));
 
 document.getElementById("btnCreate").onclick = () => {
-  const impVal = Number(document.getElementById("impostorCountSelect").value) || 1;
+  const impCount = Math.max(1, Math.min(3, Number(document.getElementById("impostorCountSelect").value) || 1));
   socket.emit("createRoom", {
     name: document.getElementById("nameInput").value,
     map: document.getElementById("mapSelect").value,
-    impostorCount: impVal
+    impostorCount: impCount
   });
 };
 
 document.getElementById("impostorCountSelect").onchange = (e) => {
-  socket.emit("setImpostorCount", Number(e.target.value) || 1);
+  const impCount = Math.max(1, Math.min(3, Number(e.target.value) || 1));
+  socket.emit("setImpostorCount", impCount);
 };
 
 document.getElementById("btnJoin").onclick = () => {
@@ -315,8 +316,8 @@ document.getElementById("btnJoin").onclick = () => {
 };
 
 document.getElementById("btnStartMatch").onclick = () => {
-  const impVal = Number(document.getElementById("impostorCountSelect").value) || 1;
-  socket.emit("startMatch", { impostorCount: impVal });
+  const impCount = Math.max(1, Math.min(3, Number(document.getElementById("impostorCountSelect").value) || 1));
+  socket.emit("startMatch", { impostorCount: impCount });
 };
 
 socket.on("lobbyUpdate", (data) => {
