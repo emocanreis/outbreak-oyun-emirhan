@@ -8,7 +8,7 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
 body{margin:0;background:#070b10;color:#e8f1f6;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
-button,input{font:inherit;outline:none}
+button,input,select{font:inherit;outline:none}
 .app{max-width:1100px;margin:auto;padding:16px;display:flex;flex-direction:column;gap:14px}
 header{display:flex;justify-content:space-between;align-items:center;background:#101822;padding:14px 20px;border-radius:14px;border:1px solid #213142;flex-wrap:wrap;gap:10px}
 .logo-title{font-size:clamp(20px,4vw,26px);font-weight:900;letter-spacing:2px;color:#fff}
@@ -22,6 +22,7 @@ header{display:flex;justify-content:space-between;align-items:center;background:
 .btn-danger{background:#ff4d4d;color:#fff;border:0;padding:9px 14px;border-radius:8px;font-weight:800;cursor:pointer}
 .btn-danger:disabled,.btn-sec:disabled{opacity:0.45;cursor:not-allowed}
 .players-box{background:#0c131b;border:1px solid #203042;border-radius:12px;padding:14px;margin-top:12px}
+.host-controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px}
 .hud{display:flex;justify-content:space-between;align-items:center;background:#141f2b;padding:10px 16px;border-radius:10px;margin-bottom:10px;gap:8px;flex-wrap:wrap;border:1px solid #223447}
 .badge{background:#0b1219;padding:6px 14px;border-radius:7px;font-size:13px;font-weight:700;border:1px solid #213245}
 .badge.impostor{background:#3a1016;border-color:#ff4d4d;color:#ff8585}
@@ -99,8 +100,16 @@ canvas{display:block;width:100%;height:auto;background:#0b1117;border:2px solid 
     <div class="players-box">
       <strong>Odadaki Oyuncular:</strong>
       <div id="playerList" style="margin-top:8px;color:#b5c7d8">Henüz bir odada değilsin.</div>
-      <div style="margin-top:14px">
-        <button class="btn-main" id="btnStartMatch" style="display:none">Maçı Başlat</button>
+      <div class="host-controls" id="hostStartRow" style="display:none">
+        <label style="font-size:13px;color:#d6e4f0;font-weight:700">
+          İmpostor Sayısı:
+          <select id="impostorCountSelect" class="field" style="margin-left:6px;padding:8px 12px">
+            <option value="1">1 İmpostor</option>
+            <option value="2">2 İmpostor</option>
+            <option value="3">3 İmpostor</option>
+          </select>
+        </label>
+        <button class="btn-main" id="btnStartMatch">Maçı Başlat</button>
       </div>
     </div>
   </section>
@@ -198,7 +207,7 @@ canvas{display:block;width:100%;height:auto;background:#0b1117;border:2px solid 
         </div>
       </div>
     </div>
-    <p style="font-size:12px;color:#8fa2b5;text-align:center">WASD / Yön Tuşları: Hareket • Fare: Fener • SPACE veya Tıklama: Ortada Acil Çağrı / Görev Yap (İnsan) / Avla (İmpostor)</p>
+    <p style="font-size:12px;color:#8fa2b5;text-align:center">WASD / Yön Tuşları: Hareket • Fare: Fener • SPACE veya Tıklama: Ortada Acil Çağrı (Herkes) / Görev Yap (İnsan) / Avla (İmpostor)</p>
   </section>
 </div>
 
@@ -286,18 +295,29 @@ socket.on("connect", () => { myId = socket.id; });
 socket.on("errorMsg", (m) => alert(m));
 
 document.getElementById("btnCreate").onclick = () => {
+  const impVal = Number(document.getElementById("impostorCountSelect").value) || 1;
   socket.emit("createRoom", {
     name: document.getElementById("nameInput").value,
-    map: document.getElementById("mapSelect").value
+    map: document.getElementById("mapSelect").value,
+    impostorCount: impVal
   });
 };
+
+document.getElementById("impostorCountSelect").onchange = (e) => {
+  socket.emit("setImpostorCount", Number(e.target.value) || 1);
+};
+
 document.getElementById("btnJoin").onclick = () => {
   socket.emit("joinRoom", {
     code: document.getElementById("codeInput").value,
     name: document.getElementById("nameInput").value
   });
 };
-document.getElementById("btnStartMatch").onclick = () => socket.emit("startMatch");
+
+document.getElementById("btnStartMatch").onclick = () => {
+  const impVal = Number(document.getElementById("impostorCountSelect").value) || 1;
+  socket.emit("startMatch", { impostorCount: impVal });
+};
 
 socket.on("lobbyUpdate", (data) => {
   roomCode = data.code;
@@ -305,8 +325,12 @@ socket.on("lobbyUpdate", (data) => {
   document.getElementById("playerList").innerHTML = data.players
     .map((p) => `• ${p.name} ${p.id === data.hostId ? "(Kurucu)" : ""}`)
     .join("<br>");
-  document.getElementById("btnStartMatch").style.display =
-    data.hostId === myId ? "inline-block" : "none";
+
+  const isHost = data.hostId === myId;
+  document.getElementById("hostStartRow").style.display = isHost ? "flex" : "none";
+  if (typeof data.impostorCount === "number") {
+    document.getElementById("impostorCountSelect").value = String(data.impostorCount);
+  }
 });
 
 socket.on("matchStarted", (data) => {
@@ -335,16 +359,22 @@ function showRoleBanner() {
   const sub = document.getElementById("roleBannerSub");
   if (!me) return;
 
+  const fellowImpostors = Object.values(players)
+    .filter((p) => p.id !== myId && p.role === "zombie")
+    .map((p) => p.name);
+
   banner.className = "role-banner " + (me.role === "zombie" ? "impostor" : "survivor");
   if (me.role === "zombie") {
     title.textContent = "SEN İMPOSTORSUN!";
-    sub.textContent = "Sadece sen biliyorsun. Kimseye çaktırma, insanları avla ve toplantıda yakalanma!";
+    sub.textContent = fellowImpostors.length > 0
+      ? `Diğer impostor(lar): ${fellowImpostors.join(", ")}. Herkes acil çağrıya basabilir!`
+      : "İnsanları avla ve toplantıda yakalanma. Herkes acil çağrıya basabilir!";
   } else {
     title.textContent = "SEN İNSANSIN!";
-    sub.textContent = "7 odadaki görevleri tamamla, ışıkları aç; şüphelenince ortadaki butona bas!";
+    sub.textContent = "7 odadaki görevleri tamamla; şüphelenince herkes ortadaki butona basabilir!";
   }
   banner.style.display = "block";
-  setTimeout(() => { banner.style.display = "none"; }, 3800);
+  setTimeout(() => { banner.style.display = "none"; }, 4200);
 }
 
 socket.on("playerMoved", ({ id, x, y, aim: a }) => {
@@ -1059,16 +1089,23 @@ function loop() {
     ctx.stroke();
   });
 
+  const iAmImpostor = Boolean(me && me.role === "zombie");
   Object.values(players).forEach((p) => {
     if (p.alive === false) return;
+    const showAsImpostor = p.role === "zombie" && (p.id === myId || iAmImpostor);
     ctx.beginPath();
     ctx.arc(p.x, p.y, 14, 0, Math.PI * 2);
-    ctx.fillStyle = (p.id === myId && p.role === "zombie") ? "#ff4d4d" : "#b8f26b";
+    ctx.fillStyle = showAsImpostor ? "#ff4d4d" : "#b8f26b";
     ctx.fill();
-    ctx.fillStyle = "#fff";
-    ctx.font = "11px Arial";
+    ctx.fillStyle = showAsImpostor ? "#ff8585" : "#fff";
+    ctx.font = "bold 11px Arial";
     ctx.textAlign = "center";
-    ctx.fillText(p.id === myId ? `${p.name} (SEN)` : p.name, p.x, p.y - 20);
+    const label = p.id === myId
+      ? `${p.name} (SEN)`
+      : showAsImpostor
+        ? `${p.name} [İMPOSTOR]`
+        : p.name;
+    ctx.fillText(label, p.x, p.y - 20);
   });
   ctx.restore();
 
