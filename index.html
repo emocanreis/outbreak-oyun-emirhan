@@ -141,7 +141,7 @@ canvas{display:block;width:100%;height:auto;background:#0b1117;border:2px solid 
             <span class="vote-timer" id="voteTimer">30 sn</span>
           </div>
           <div class="vote-subbar">
-            <span id="voteCallerInfo">Toplantı başlatıldı.</span>
+            <span id="voteCallerInfo">Tüm oyuncular (impostor dahil) oylamaya çağrıldı!</span>
             <span class="vote-progress" id="voteProgress">Oylar: 0 / 0</span>
           </div>
           <div class="vote-list" id="voteList"></div>
@@ -393,6 +393,9 @@ socket.on("taskUpdated", (serverTasks) => {
 socket.on("timeUpdate", (t) => updateHud(t));
 
 socket.on("emergencyMeeting", (payload = {}) => {
+  playing = true;
+  document.getElementById("lobbyScreen").style.display = "none";
+  document.getElementById("gameScreen").style.display = "block";
   applyVoteState(payload);
   openMeetingImmediately(payload.callerName);
 });
@@ -406,7 +409,11 @@ socket.on("voteTimerUpdate", (sec) => {
 
 socket.on("voteUpdate", (payload = {}) => {
   applyVoteState(payload);
-  renderVoteList();
+  if (inMeeting) {
+    renderVoteList();
+  } else if (playing) {
+    openMeetingImmediately("Toplantı");
+  }
 });
 
 socket.on("playerEjected", ({ ejectedId, ejectedName, votes: finalVotes, players: srvPlayers, message } = {}) => {
@@ -492,14 +499,42 @@ function resolveLocalVoteTimeout() {
 
 function applyVoteState(payload = {}) {
   if (Array.isArray(payload.alivePlayers) && payload.alivePlayers.length > 0) {
-    meetingAlivePlayers = payload.alivePlayers;
-    const aliveIds = new Set(payload.alivePlayers.map((p) => p.id));
-    Object.values(players).forEach((p) => {
-      if (playing) p.alive = aliveIds.has(p.id);
+    meetingAlivePlayers = payload.alivePlayers.map((p) => ({
+      id: p.id,
+      name: p.name,
+      role: p.role || "survivor",
+      alive: true
+    }));
+    const aliveIds = new Set(meetingAlivePlayers.map((p) => p.id));
+    meetingAlivePlayers.forEach((ap) => {
+      if (players[ap.id]) {
+        players[ap.id].alive = true;
+        players[ap.id].name = ap.name || players[ap.id].name;
+        if (ap.role) players[ap.id].role = ap.role;
+      } else {
+        players[ap.id] = {
+          id: ap.id,
+          name: ap.name || "Oyuncu",
+          role: ap.role || "survivor",
+          alive: true,
+          x: WORLD_W / 2,
+          y: WORLD_H / 2,
+          aim: 0
+        };
+      }
     });
+    if (myId && !aliveIds.has(myId) && players[myId] && players[myId].alive !== false) {
+      players[myId].alive = true;
+      meetingAlivePlayers.push({
+        id: myId,
+        name: players[myId].name,
+        role: players[myId].role || "survivor",
+        alive: true
+      });
+    }
   }
   if (payload.votes && typeof payload.votes === "object") {
-    votes = { ...votes, ...payload.votes };
+    votes = { ...payload.votes };
     hasVoted = Boolean(myId && votes[myId]);
   }
   if (typeof payload.voteTimeLeft === "number") {
@@ -533,12 +568,6 @@ function triggerEmergencyMeeting() {
   const me = players[myId];
   if (!me || me.alive === false) return;
   if (!isNearEmergencyButton(me)) return;
-
-  voteTimeLeft = VOTE_SECONDS;
-  votes = {};
-  hasVoted = false;
-  meetingAlivePlayers = Object.values(players).filter((p) => p.alive !== false);
-  openMeetingImmediately(me.name || "Oyuncu");
   socket.emit("emergencyMeeting");
 }
 
@@ -548,11 +577,25 @@ function openMeetingImmediately(callerName) {
   syncEmergencyFab();
   startLocalVoteCountdown();
 
+  if (myId && players[myId] && players[myId].alive !== false) {
+    const inCandidates = meetingAlivePlayers.some((p) => p.id === myId);
+    if (!inCandidates) {
+      meetingAlivePlayers.push({
+        id: myId,
+        name: players[myId].name || "Oyuncu",
+        role: players[myId].role || "survivor",
+        alive: true
+      });
+    }
+  }
+
   const me = players[myId];
-  const isAlive = Boolean(me && me.alive !== false);
+  const isAlive = Boolean(me ? me.alive !== false : true);
 
   document.getElementById("voteCallerInfo").textContent =
-    callerName ? `${callerName} acil çağrıya bastı.` : "Acil çağrı başlatıldı.";
+    callerName
+      ? `${callerName} acil çağrıya bastı — tüm oyuncular (impostor dahil) oylamaya çağrıldı!`
+      : "Acil çağrı başlatıldı — tüm oyuncular oylamaya çağrıldı!";
   document.getElementById("voteTimer").textContent = `${voteTimeLeft} sn`;
 
   if (!hasVoted) {
@@ -592,20 +635,25 @@ function endMeetingUI(summaryText) {
 function renderVoteList() {
   const listEl = document.getElementById("voteList");
   const me = players[myId];
-  const isAlive = Boolean(me && me.alive !== false);
+  const isAlive = Boolean(me ? me.alive !== false : true);
   const canVote = Boolean(isAlive && !hasVoted && inMeeting);
 
   let candidates = meetingAlivePlayers.length
-    ? meetingAlivePlayers
+    ? [...meetingAlivePlayers]
     : Object.values(players).filter((p) => p.alive !== false);
 
-  if (!candidates.length && me) {
-    candidates = [{ id: me.id, name: me.name, alive: true }];
+  if (myId && isAlive && !candidates.some((c) => c.id === myId)) {
+    candidates.push({
+      id: myId,
+      name: (me && me.name) || "Oyuncu",
+      alive: true
+    });
   }
 
   const votedCount = Object.keys(votes).length;
   const totalAlive = candidates.length;
   document.getElementById("voteProgress").textContent = `Oylar: ${votedCount} / ${totalAlive}`;
+  document.getElementById("btnSkipVote").disabled = !canVote;
 
   listEl.innerHTML = "";
   candidates.forEach((p) => {
@@ -639,15 +687,17 @@ function renderVoteList() {
     row.appendChild(right);
     listEl.appendChild(row);
   });
-
-  document.getElementById("btnSkipVote").disabled = !canVote;
 }
 
 function castVote(targetId) {
   const me = players[myId];
-  if (!me || me.alive === false || hasVoted || !inMeeting) return;
+  if (me && me.alive === false) return;
+  if (hasVoted || !inMeeting) return;
   hasVoted = true;
-  votes[myId] = targetId;
+  const voterKey = myId || socket.id;
+  if (voterKey) {
+    votes[voterKey] = targetId;
+  }
   document.getElementById("voteStatus").textContent =
     targetId === "SKIP" ? "Pas geçtin, diğer oylar bekleniyor..." : "Oyun verildi, diğer oylar bekleniyor...";
   renderVoteList();
